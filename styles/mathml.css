@@ -1,26 +1,31 @@
 math {
   font-family: var(--font-new-computer-modern-math);
-  font-variant-alternates: stylistic(calligraphic);
-  font-feature-settings: "ss01";
 }
 
 /* A full-width sidenote is floated on narrow screens. Keep following
    display equations below that float instead of letting their contents wrap
    alongside it. */
-math[display="block"],
-mjx-container[display="true"] {
-  clear: both;
+@media (max-width: 1024px) {
+  math[display="block"],
+  mjx-container[display="true"] {
+    clear: both;
+  }
 }
 
-mtr > mtd {
-  text-align: center;
-}
-
-mtr > mtd:nth-of-type(odd):not(:only-of-type) {
+/* Native MathML fallback. Only aligned equations alternate columns;
+   ordinary matrices keep their default centered cells. */
+mtable.aligned > mtr > mtd:nth-child(odd),
+mtable.right-align > mtr > mtd,
+mtable > mtr > mtd.right-align {
+  justify-items: end;
   text-align: right;
 }
 
-mtr > mtd:nth-of-type(even) {
+mtable.aligned > mtr > mtd:nth-child(even),
+mtable.cases > mtr > mtd,
+mtable.left-align > mtr > mtd,
+mtable > mtr > mtd.left-align {
+  justify-items: start;
   text-align: left;
 }
 

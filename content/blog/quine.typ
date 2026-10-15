@@ -18,7 +18,9 @@ This question was posed by Douglas Hofstadter in _Gödel, Escher, Bach_, where h
 The most obvious approach is a program that reads its own source file and prints it. In Python, this can be written as:
 
 ```python
-print(Path(__file__).read_text())
+from pathlib import Path
+
+print(Path(__file__).read_text(), end='')
 ```
 
 But anyone with even a passing familiarity with quines will immediately object: "Reading your own source violates the rules!" They will then present a proper quine:
@@ -28,7 +30,7 @@ s = 's = {!r}\nprint(s.format(s))'
 print(s.format(s))
 ```
 
-This is quite a clever solution, but why is reading the source file disallowed? And where does the apparently magical pattern in the proper solution come from? To answer either question, we first need to say precisely what a quine is.
+Here and below, the Python quine source ends with exactly one newline. This is quite a clever solution, but why is reading the source file disallowed? And where does the apparently magical pattern in the proper solution come from? To answer either question, we first need to say precisely what a quine is.
 
 == A Weak Objection
 
@@ -39,7 +41,7 @@ However, this objection is not decisive. A program might read its source at comp
 ```rust
 fn main() {
     let s = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/", file!()));
-    println!("{s}");
+    print!("{s}");
 }
 ```
 
@@ -48,278 +50,152 @@ Thus, dismissing the previous program solely on grounds of robustness is not ent
 
 == The Semantics of Quines
 
-"A program whose output is exactly its own source code" appears straightforward at first glance, but it leaves several key notions undefined.  What exactly is a _program_? What is the _output_? What is the _source code_? We have, in effect, been using these concepts without defining them.
+"A program whose output is exactly its own source code" leaves several choices open. We must specify the source representation, the observable behavior, and which ways of obtaining source text the rules permit. These choices are part of the definition; robustness alone cannot settle them.
 
-To define these concepts is to provide a semantics for programs. Generally speaking, semantics is the mapping of syntactic constructs and related notions to mathematical objects, thereby enabling rigorous mathematical reasoning about them.
+We use exact source strings, including whitespace and the final newline, with a fixed text encoding and no newline conversion. We fix a deterministic language semantics and a standard initial state $sigma_0$, with empty output and no program-specific data supplied through arguments, environment variables, or preloaded memory. Literal constants written in the program are allowed: executing an assignment may copy such a constant into memory.
 
-To define quines in different languages, we need a general, language-agnostic way of specifying semantics. Here we adopt operational semantics. In operational semantics, the semantics of a language consists of a set of rules that map the current program and state to the residual program and a new state after one execution step. #footnote[
-  For simplicity, we assume an interpreted execution model.
-  // In the case of compiled languages, one may regard the source code and the compiler as a single combined entity: the first step compiles the source into target code, and the remaining steps execute that target code on the machine.
-] This style of definition is known as small-step semantics.
+To cover the Rust example, execution includes any compilation or macro expansion requested by the submitted source, followed by running the result. The fixed compiler and runtime are part of the execution model. Receiving and parsing the submitted source is the ordinary starting point of execution. A request by the program to read a file during compilation, however, is an observable read, just as a runtime file read is. We also mark any primitive that exposes the executing program's source as a *source-reflection effect*, even if its implementation consults memory rather than a file. Ordinary operations on explicit string literals do not have this effect.
 
-Let $cal(P)$ be the set of programs or program fragments, and let $cal(S)$ be the set of machine states. In this article, an initial program $p_0 in cal(P)$ is identified with its exact source string. A configuration is a pair
+These conventions distinguish processing code from providing that code to the program as data. They are explicit rules of the quine problem. They cannot be deduced merely from where an implementation stores its source.
+
+We can express these rules using small-step operational semantics. A configuration is a pair $(p,sigma)$, where $p$ is the residual program or compilation task and $sigma$ is the machine state. The state records internal memory and the external resources that execution may observe or change. A transition
 $
-  (p, sigma) in cal(P) times cal(S),
+  (p,sigma) ->^alpha (p',sigma')
 $
-where $p$ is the residual program and $sigma$ is the current state. The semantics is then specified by a binary relation
+performs one step. Its label $alpha$ records the observable effect: $sans("Print")(s)$ emits the exact text $s$, $sans("Read")(f)$ reads a file, and $sans("Reflect")$ exposes the program's source. Other interactions have their own labels. An internal computation has label $epsilon$. For example, Python's `print(s)` emits the contents of `s` followed by a newline; that newline is part of the output.
 
+A closed program with exact source string $p_0$ is a *quine* when its execution from $sigma_0$ reaches a normal successful termination after finitely many steps,
 $
-  class("normal", ->) : (cal(P) times cal(S)) times (cal(P) times cal(S)),
+  (p_0,sigma_0) ->^(alpha_1) dots.h ->^(alpha_n) (p_n,sigma_n),
 $
+and every non-empty effect is text output whose concatenation is exactly $p_0$. A stuck or failed configuration does not count as successful termination. We restrict the discussion below to deterministic semantics#footnote[
+  For a nondeterministic language, a corresponding definition would require every maximal execution to terminate successfully with only text output equal to the source. One would then use sets of behaviors rather than the single behavior used below.
+].
 
-called the small-step transition relation. We write
-
-$
-  (p, σ) -> (p', σ')
-$
-
-to mean that one step of execution transforms the configuration $(p, σ)$ into the configuration $(p', σ')$.
-
-Given the abstract apparatus for describing semantics, let us examine how it applies to a concrete program. Consider the standard quine solution discussed earlier. Here, the program $p$ can be represented simply by its source code.
-
-$
-  p = bbox(#render[```python
-  s = 's = {!r}\nprint(s.format(s))'
-  print(s.format(s))
-  ```])
-$
-
-What is the state $σ$? For an interpreter, it is natural to expect that the program state includes a mapping from all current variables to their values.
-
-But this is still insufficient to capture the full state. Suppose we are about to execute a `print` statement; what effect does it have on the state? It does not modify any local variables; it merely writes some text to the output. To represent the effect of `print` on the state, we must also incorporate the program's output into the state.
-
-We therefore need to divide the state into two parts: internal state and external state. The internal state includes variable values, memory contents, etc. The external state, by contrast, encompasses everything outside the internal state that the program may depend upon or modify.
-For example, in the case of `print`, we may regard the external state as containing a terminal, and the behavior of `print` is to append a piece of text to the end of that terminal. We call any interaction (either reading or writing) with the external state an _effect_. To mark when a program produces an effect, we can annotate the small-step transition relation with a label:
-$
-  (p, σ) ->^α (p', σ')
-$
-means that the program $p$, in state $σ$, takes one step of execution, leaving the residual program $p'$ and the updated state $σ'$, and in doing so produces the effect $α$.
-In the `print` example, we can write $α = sans("Print")(s)$, indicating that the effect is to print the string $s$ to the terminal.
-If the program reads a file, we can write $α = sans("Read")(f)$, If the program does not produce any effect, we can write $α = ε$, where $ε$ denotes the empty effect.
-
-The boundary between internal and external state is somewhat arbitrary: certain parts of the state may be regarded as internal under one standard but external under another. Nevertheless, we generally tend to treat program memory as internal state, while the file system, network, and so on are considered external. This division originates from the Turing machine model of computation: a Turing machine describes purely computational behavior, its tape corresponds to memory, and concepts such as files or networks simply do not exist for a Turing machine. Hence we classify them as external.
-
-Now we are finally in a position to define precisely what a quine is. Given a program $p = p_0$ and an initial state $sigma_0$ whose internal state is independent of the program, consider a finite execution trace
-$
-  (p_0, σ_0) ->^(α_1) (p_1, σ_1) ->^(α_2) dots.h ->^(α_n) (p_n, σ_n)
-$
-such that each adjacent pair satisfies the small-step transition relation, and the configuration $(p_n, σ_n)$ is terminal, that is, there is no configuration $(p', σ')$ such that $(p_n, σ_n) -> (p', σ')$. If all non-empty effects produced during this execution are text output, and the concatenation of this output text is exactly equal to the source code of program $p_0$, then we call $p_0$ a quine.
-#footnote[
-  Strictly speaking, we need to give special consideration to programs with nondeterministic semantics. For example, in a multithreaded program, the order of execution across different threads is not fixed. In such cases, we must require that every possible execution trace of the program satisfies the above condition before we can call it a quine.
-]
-
-According to this definition, we can now reject those quine programs that read their own source code. This is because the program's own source code is not part of its initial internal state; it must belong to the external state. Reading the source code is therefore an additional effect, which violates the requirement that the only effects be text output.
+This definition excludes both examples that obtain their source from a file. The Python program produces a runtime $sans("Read")$ effect. The Rust program produces one during macro expansion, even though its executable subsequently needs no file. A source-reflection primitive is excluded by the same rule. If we observed only the already compiled executable, we would lose the evidence needed to distinguish the Rust example; this is why the definition includes compilation.
 
 == Why do Quines Exist?
 
-We have now given a precise definition of a quine, and we have also seen how to rule out programs that read their own source code by appealing to the concept of effects.
-But a question remains: why do quines exist at all?
-After all, the definition seems to demand a kind of circularity that is not obviously possible.
-To produce an output which is exactly the source code, the program must, in some sense, know a copy of its own source code.
-But how can a program refer to itself without falling into infinite regress?
+The definition appears to demand circularity: the output must be the source of the very program producing it. But writing a recursive call does not by itself construct that source. A function returning its own definition, an expression evaluating to its own text, and a complete program printing its source are different specifications. We will work directly with the last one.
 
-If you are starting to feel confused by this question, then my sophistry has succeeded. In fact, it is perfectly normal for a program to refer to itself. Each of us encountered this concept when learning to program: *recursion*.
-
-In Python, we can easily write a recursive function. For example, suppose we want to compute factorials using recursion. We first assume there is a `factorial` function that can compute the factorial of a natural number. Then we can use this `factorial` function to define itself, that is, let `factorial(n) = n * factorial(n - 1)`:
-
-```python
-def factorial(n):
-    return 1 if n == 0 else n * factorial(n - 1)
-```
-
-What happens if we try to construct a quine in the same way?
-
-First we assume there is a function `quine` whose return value is its own source code. Since we have the source code of `quine`, to turn this source code into a computation, we can call `eval` on it, so we get the following definition:
-
-```python
-def quine():
-    return eval(quine())
-```
-
-We fail as expected: this function, according to this way of defining it, will fall into infinite recursion and yield no result at all.
-However, this attempt is not meaningless, because we have obtained an important property of quines from it.
-
-If a function `quine` can return its own source code, then it must satisfy `quine() = eval(quine())`. In other words, the result of `quine` is a _fixed point_ of `eval`.
-
-There is a very deep connection between recursive functions and fixed points. To elaborate in detail here would require too much space. One important conclusion is that if we can find a way to construct#footnote[
-  "Construct" is of central importance here. If we could only establish the existence of a fixed point but could not give a method for constructing it (say, by contradiction), then it would be of no computational use for recursive functions. Fortunately, as we shall see, fixed-point theory is rich in constructive results.
-] fixed points in a certain structure, then we can define recursion in that structure. Conversely, it is not always feasible to construct a fixed point starting from a recursive form. The mistake we just made was trying to construct a fixed point from the recursive definition of a quine, which resulted in a non-computable result. The correct direction should be the reverse: starting from fixed points to construct the structure of a quine.
-
-We have derived a fixed-point property of quines, though it does not yet align precisely with the definition given earlier. To make the connection rigorous, we need to lift this property to a general operational semantics.
-
-Given a program $p$, an initial state $σ$, and a finite execution trace in small-step semantics:
+Let $sans("Src")$ be the set of exact source strings of closed programs in the fixed language. For $p in sans("Src")$, define
 $
-  (p, σ) ->^(α_1) (p_1, σ_1) ->^(α_2) dots.h ->^(α_n) (p_n, σ_n),
+  ⟦p⟧ = bold(alpha)
 $
-we only care about the effects produced during execution.
-Therefore, we define a partial function
-$⟦p⟧_σ = bold(α)$
-when executing $p$ in state $σ$ terminates and produces a sequence of effects $bold(α) = (α_1, α_2, dots, α_n)$. Otherwise, we define $⟦p⟧_σ = ⊥$.
+when execution from $sigma_0$ terminates successfully and $bold(alpha)$ is its sequence of non-empty effects. We discard $epsilon$ steps. If execution diverges or fails, set $⟦p⟧=bot$. This deliberately forgets effects produced by unsuccessful executions; our proof will establish successful termination, so we will only need the complete effect trace in that case.
 
-Let $sans("out")(bold(α))$ denote the concatenation of all text-output effects in the sequence $bold(α)$, and $sans("out")(⊥) = ⊥$.
-For a quine $p$, it then follows that
-$
-  sans("out")(⟦p⟧_σ) = p,
-$
-that is, $p$ is a fixed point of the function $f(p) = sans("out")(⟦p⟧_σ)$.
+Write $p approx r$ when $⟦p⟧=⟦r⟧$. Thus two successfully terminating programs are equivalent only if their observable effect sequences agree, including reads and reflection. They may take different numbers of internal steps. Equality of their printed text alone would be too weak for the quine rule.
 
-This reformulation immediately connects quines to one of the central ideas in recursion theory: the existence of fixed points for computable functions. The most important result here is Kleene's second recursion theorem.
-Using this theorem, we will prove that if a language is *Turing-complete* and *self-hosting*, then one can construct a quine within it.
+Let $sans("out")$ concatenate the text-output effects, and set $sans("out")(bot)=bot$. A quine satisfies
+$
+  sans("out")(⟦p⟧)=p.
+$
+This is a fixed-point equation for the partial map that runs a source string and extracts its output. The equation alone does not exclude other effects; we retain that part of the definition too.
+
+Kleene's second recursion theorem gives a way to obtain such a program indirectly. Its fixed points are *behavioral*: for a suitable effective source transformation $F$, it constructs a program $q$ with $q approx F(q)$. It does not generally give the literal source equality $q=F(q)$. We will state explicit sufficient conditions for the construction and then choose $F$ so that its behavioral fixed point prints its own source.
 
 == Kleene's Recursion Theorem
 
-Fixed-point theory studies the following class of problems: given a set $D$ and a function $f: D -> D$, under what conditions does $f$ admit a fixed point?
-Of course, by Rice's theorem, the most general form of this problem is undecidable. Therefore, fixed-point theory typically restricts attention to domains $D$ and functions $f$ that possess additional structure, and aims to provide a constructive procedure for finding a fixed point of $f$.
+The ability to compute arbitrary functions is only one ingredient. We also need an effective way to represent code, insert constants into source, and execute the resulting code with the intended observable behavior. Rather than abbreviating these requirements as "Turing-complete and self-hosting," we will describe the operations used in the proof#footnote[
+  Classical presentations use an acceptable numbering of programs, with a universal program and effective specialization. For the relation between such presentations and staged program construction, see #link("https://okmij.org/ftp/Computation/Kleene.pdf")[_Kleene Second Recursion Theorem: A Functional Pearl_]. The assumptions below give one sufficient implementation route; an internal evaluator is not claimed to be necessary for every quine construction.
+].
 
-We now return to the problem of quines. Assume the language in which we intend to construct a quine is self-hosting, meaning that one can implement an interpreter for the language within the language itself. Denote this meta-circular interpreter by $mono("run")$. It satisfies
-
+A *template* $T in sans("Tpl")$ is a source string with one distinguished slot for a string literal. Its exact serialization $sans("quote")(T)$ records both the text and the slot position. Define the computable operations
 $
-  sans("interp")_σ (p) = sans("interp")_σ (bbox(mono("run")(p))),
+  sans("quote"): sans("Tpl") -> sans("Code"), \
+  sans("plug"): sans("Tpl") times sans("Code") -> sans("Src"),
 $
+where $sans("Code")$ consists of these string representations, and $sans("plug")$ inserts its second argument as a properly escaped literal. Templates are chosen so that each such insertion produces a closed program. For example, a template can be represented by the text before and after its slot, together with a fixed serialization of that pair.
 
-where $bbox(mono("run")(p))$ denotes the program whose source code is the string $mono("run")(p)$.
-
-TODO
-
-_Kleene's second recursion theorem_, also commonly called _Kleene's recursion theorem_, is a fundamental result in recursion theory. It states that for any total computable function $F: cal(P) -> cal(P)$, there exists a program $q in cal(P)$ such that#footnote[
-  For consistency with the notation adopted in this post, the statement of Kleene's recursion theorem given here departs slightly from the original formulation, which uses Gödel numbering; the equivalence between the two is readily verified.
-]
-
-
-We now state the source-string version carefully. Let $sans("Src")$ be the set of exact source strings of closed programs. This is a meta-level set; it need not be a type offered by the language. Let $sans("Code")$ be the set of strings (or syntax trees) used by the source constructor to represent code. A static source template is a syntactic object in $sans("Tpl")$: a source string or syntax tree with exactly one distinguished static code slot. It is not an extensional run-time function. Its induced plugging operation and its quotation are
-
+The *diagonal* source construction is
 $
-  sans("plug"): sans("Tpl") times sans("Code") -> sans("Src"), \
-  sans("quote"): sans("Tpl") -> sans("Code").
+  sans("diag")(T)=sans("plug")(T,sans("quote")(T)).
 $
+It inserts a representation of the template into the template's slot. The inserted object is string data, not a recursive reference to an unfinished program.
 
-The first operation replaces the marked slot by a properly escaped code literal; the second returns the template's canonical source representation. The diagonal operation is the heterogeneous, static operation
+For the construction below, assume that the language supports the following facilities:
 
++ Exact finite strings, effective serialization and escaping, and pure implementations of the operations just described. In particular, a routine `diagonalize(c)` decodes a serialized template and returns the source obtained by plugging that same serialization into its slot.
++ A uniform way to turn an algorithm for a total computable transformation $F: sans("Src") -> sans("Src")$ into pure program code computing $F$ on strings. "Uniform" means that this translation is itself an algorithm on descriptions of algorithms. The resulting computation terminates on valid source strings and produces no observable effects.
++ A universal execution routine `run(s)` that executes the source string `s` in a fresh simulated standard state. Its bookkeeping uses only internal steps; it forwards the simulated program's observable effects and preserves successful termination. It also preserves the distinction between ordinary computation and the file-reading or source-reflection operations excluded above. The implementation is included in the generated program or supplied as fixed language machinery, so it introduces no additional file reads.
+
+These are sufficient conditions on the chosen programming system, not consequences of the word "self-hosting." A compiler written in its own language does not by itself specify these string operations or this effect-preserving evaluator. Conversely, the proof does not require a language-provided `eval`: an implemented interpreter with the stated properties suffices.
+
+Given an algorithm for $F$, we can now effectively build a template $D_F$. Its generated program first computes `diagonalize(c)` from the literal in its slot, then computes $F$ of that source, and finally runs the result. All helper implementations and the code computing $F$ are included in the template as needed. For every template $T$, the resulting behavior is
 $
-  sans("diag")(T) = sans("plug")(T, sans("quote")(T)):
-  sans("Tpl") -> sans("Src").
+  ⟦sans("plug")(D_F,sans("quote")(T))⟧
+  = ⟦F(sans("diag")(T))⟧.
 $
+Indeed, the inserted literal has value $sans("quote")(T)$, so diagonalization returns $sans("diag")(T)$. The first two computations terminate without effects, and the universal execution routine preserves the subsequent behavior. This derives the template property from the stated facilities instead of assuming the desired template already exists.
 
-The quotation is essential for typing: the template $T$ is not itself inserted into its hole. Its code representation is inserted. The construction takes place before execution, so neither $sans("plug")$ nor the hole is a run-time input.
-
-_Kleene's second recursion theorem_, also commonly called _Kleene's recursion theorem_, is a fundamental result in recursion theory. In the present notation, assume that the source system has the following effective representability property: for every total computable source transformation $F: sans("Src") -> sans("Src")$, there is a template $D_F in sans("Tpl")$ such that, for every template $T$ and every admitted initial state $σ$,
-
+Now construct the closed source string
 $
-  ⟦sans("plug")(D_F, sans("quote")(T))⟧_σ
-  ≃
-  ⟦F(sans("diag")(T))⟧_σ.
+  q=sans("diag")(D_F)
+   =sans("plug")(D_F,sans("quote")(D_F)).
 $
-
-This is the source-level analogue of the universal-program step in the natural-number proof. It can be realized by a source-to-source compiler, macro expander, or an internal evaluator, but it is not a consequence of Turing completeness alone. Self-hosting supplies a compiler implementation; it does not automatically supply a run-time `Code` type or `eval`.
-
-Now define the closed source string
-
+Applying the preceding equation with $T=D_F$ gives
 $
-  q = sans("diag")(D_F)
-  = sans("plug")(D_F, sans("quote")(D_F)).
+  ⟦q⟧
+  &=⟦sans("plug")(D_F,sans("quote")(D_F))⟧ \
+  &=⟦F(sans("diag")(D_F))⟧ \
+  &=⟦F(q)⟧.
 $
-
-Applying the property of $D_F$ to $T = D_F$ gives
-
-$
-  ⟦q⟧_σ
-  & = ⟦sans("plug")(D_F, sans("quote")(D_F))]_σ \
-  & ≃ ⟦F(sans("diag")(D_F))]_σ \
-  & = ⟦F(q)⟧_σ.
-$
-
-Therefore $q$ is a behavioral fixed point of $F$. This is the same diagonal argument as in the natural-number proof, but the two levels that were collapsed into the natural-number notation are now visible: $D_F$ is a static source constructor, $sans("quote")(D_F)$ is code data, and $q$ is the closed program obtained by plugging the latter into the former.
-
-The preceding construction does not require an object-level `Code Template`. One may represent a template externally as a pair of strings $(u, v)$ and define
-
-$
-  sans("plug")((u, v), c) = u dot sans("escape")(c) dot v.
-$
-
-This is merely a different representation of the same meta-level constructor. If the language has no effective syntax, serialization, and source transformation, then the source-string version of the recursion theorem is not justified. Conversely, if the theorem is required to be implemented entirely inside the language, some internal code representation and an evaluator (or an equivalent loader) must be added as an explicit assumption.
+Hence $q approx F(q)$: we have obtained the behavioral fixed point. Moreover, the construction is effective. Starting from an algorithm for $F$, we generate $D_F$, serialize it, and fill its slot. We do not have to execute $F(q)$ to construct $q$.
 
 == Quines as an Instance
 
-For every string $x in cal(P)$, let
+We need one further operation: for each finite string $x$, effectively construct a closed program $sans("emit")(x)$ that terminates successfully and outputs exactly $x$, with no other effects. This is done by putting an escaped literal into a text-output statement. The output operation must not append an unintended newline; for example, Python's `print(literal, end='')` can be used here.
 
+Choose the total source transformation
 $
-  sans("emit")(x) in cal(P)
+  F(p)=sans("emit")(p).
 $
-
-be a computably constructed program whose execution terminates, has no non-empty effect except text output, and satisfies
-
+The construction above gives $q approx sans("emit")(q)$. Since $sans("emit")(q)$ terminates with only text output, so does $q$, and
 $
-  sans("out")(⟦sans("emit")(x)⟧_(sigma_0)) = x.
+  sans("out")(⟦q⟧)
+  =sans("out")(⟦sans("emit")(q)⟧)
+  =q.
 $
+Thus $q$ satisfies both parts of the quine definition: exact output and absence of other effects. Preserving the full successful effect trace is what licenses the second conclusion.
 
-In a concrete language, `emit(x)` is generated by quoting $x$ and placing it in a `print` expression. The argument $x$ is a meta-level source string; it is embedded before execution, not supplied as run-time input. Define the source transformation
-
-$
-  F(p) = sans("emit")(p).
-$
-
-By Kleene's theorem, there is a source string $q$ such that
-
-$
-  q approx sans("emit")(q).
-$
-
-Consequently,
-
-$
-  sans("out")(sans("interp")_(sigma_0)(q)) & = sans("out")(sans("interp")_(sigma_0)(sans("emit")(q))) \
-                                           & = q.
-$
-
-Moreover, because $q$ and $sans("emit")(q)$ have the same effect behavior, the only non-empty effects of $q$ are text output. Thus $q$ satisfies the operational definition of a quine.
-
-This formulation separates two facts that are easy to conflate:
-
-+ Kleene's theorem supplies the behavioral fixed point $q approx F(q)$.
-+ The chosen transformation $F(p) = sans("emit")(p)$ turns that behavior into the output equation $sans("out")(sans("interp")_(sigma_0)(q)) = q$.
-
-The theorem does not say directly that every fixed point prints itself. It says that every effective program transformation has a behavioral fixed point; the `emit` transformation makes that fixed point a quine.
+The two fixed-point statements now fit together. The recursion theorem gives the behavioral equation $q approx F(q)$. Choosing the source transformation $F(p)=sans("emit")(p)$ turns it into the source-output equation $sans("out")(⟦q⟧)=q$.
 
 == From the Proof to a Quine Trick
 
-The proof is already a construction algorithm. All operations in the following pseudocode are meta-level source-construction operations:
+The construction has two stages. Before execution, a generator builds a template and plugs its serialized representation into the slot:
 
 ```text
-fixed_point(F):
-    define D_F[□]:
-        q = diagonalize(□)
-        execute(F(q))
-
+fixed_point(algorithm_for_F):
+    D_F = build_template(algorithm_for_F)
     return plug(D_F, quote(D_F))
-
-quine():
-    return fixed_point(emit)
 ```
 
-The notation $D_F[□]$ emphasizes that the slot is static: it is filled when the source string is constructed, before the resulting program starts. It is not a run-time input. The construction has two ingredients:
+The program described by `D_F` has the following runtime body, with helper implementations included where necessary:
 
-+ a static source constructor $D_F$ that describes what should be done with a diagonalized copy; and
-+ a quotation-and-plugging step $sans("plug")(D_F, sans("quote")(D_F))$ that inserts the constructor's code representation into itself.
+```text
+c = □
+q = diagonalize(c)
+s = compute_F(q)
+run(s)
+```
 
-This explains the familiar Python program:
+The slot is replaced by a string literal before the program runs. The assignments, diagonalization, computation of $F$, and execution of its result happen at runtime. There is no runtime input supplying the source: the literal contains the template's representation, from which the program reconstructs its complete source by computation.
+
+For $F=sans("emit")$, a general evaluator is unnecessary in the final program. Running the program generated by `emit(q)` simply writes `q`, so the runtime body can directly output the reconstructed string. This is the pattern in the Python example:
 
 ```python
 s = 's = {!r}\nprint(s.format(s))'
 print(s.format(s))
 ```
 
-Let $T$ be the string assigned to `s`. This is an internal constant, not external input. Python's `!r` supplies a valid quoted source representation of its argument, and `.format` performs specialization. Thus
-
+Let $T$ be the value assigned to `s`, and let $N$ be the one-character newline string. With exactly the spelling shown and one final newline in the source file, the complete source is
 $
-  q = T."format"(T)
+  q=T."format"(T) dot N,
 $
-
-is the complete two-line source string. When that source is run, it reconstructs the same value $T$ and evaluates the same specialization again, so its sole output is
-
+where $dot$ denotes string concatenation. For this particular $T$, Python's `!r` gives the quoted spelling used in the assignment, and `.format` substitutes it into the template. When the program runs, the assignment restores $T$, formatting reconstructs the two lines without the final newline, and `print` appends $N$. Therefore its exact output is
 $
-  T."format"(T) = q.
+  T."format"(T) dot N=q.
 $
+The final newline is essential to this equality; it is not being ignored as a formatting convention.
 
-In the abstract proof, $T$ plays the role of the quoted helper source $d$, and `T.format(T)` is the diagonal specialization $sans("diag")(D_F)$. The `print` operation implements `emit`.
-
-The contrast with source reading is now precise. A source-reading program obtains $q$ through a runtime $sans("Read")$ or reflection effect. A classical quine uses a computable source transformation before execution so that the initial program already contains enough quoted data to reconstruct and emit $q$. Kleene's recursion theorem proves that this arrangement exists; its diagonal proof supplies the general quine trick.
+Here the template representation is an ordinary string constant, and formatting performs the diagonal reconstruction at runtime. The general construction's execution of `emit(q)` has been simplified to direct output. Quotation stops the apparent infinite regress: we store a finite description of how to reconstruct the source, and then use that description as data in the very reconstruction it describes.
