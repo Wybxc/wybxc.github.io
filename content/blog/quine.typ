@@ -2,7 +2,6 @@
 #show: post.with(
   title: "Let's Play Quine!",
   pubDate: datetime(year: 2026, month: 8, day: 26),
-  draft: true,
 )
 
 = Let's Play Quine!
@@ -83,8 +82,8 @@ Let $upright("PrintEvents")$ be the set of all events of the form $upright("Prin
 *Definition (Quine).* A nonempty source string $p in upright("Src")$ is a _quine_ if its execution terminates successfully and
 
 $
-  ⟦p⟧ & in upright("PrintEvents")^*, \
-  upright("out")(⟦p⟧) &= p.
+                  ⟦p⟧ & in upright("PrintEvents")^*, \
+  upright("out")(⟦p⟧) & = p.
 $
 
 The first condition ensures that the program performs no observable operations other than printing, while the second ensures that its output reproduces its exact source. We exclude the empty string to avoid the trivial solution of an empty program producing no output.
@@ -123,101 +122,135 @@ This is precisely the kind of question addressed by Kleene's second recursion th
 
 == Kleene's Second Recursion Theorem
 
-The classical recursion theorem is formulated in terms of programs computing partial functions on natural numbers. Let $(phi_e)_(e in NN)$ be an acceptable numbering of these functions. A natural number $e$ serves as a program description, and $phi_e$ denotes the partial function computed by the corresponding program.
+#let run = math.op("run")
+#let specialize = math.op("specialize")
+#let transform = math.op("transform")
 
-*Theorem (Kleene's second recursion theorem).* For every total computable function $g: NN -> NN$, there exists an index $e$ such that
+In computability theory, a program is not merely something that can be executed; it is also something that can be manipulated as data. A program has a finite description, which we can encode as a natural number, pass as an argument to another program, or use to construct new programs. This dual role of programs, as both computations and data, is central to Kleene's second recursion theorem@kleeneNotationOrdinalNumbers1938
+#footnote[
+  In the conventional formulation, we write $(phi_e)_(e in NN)$ as an acceptable numbering of the partial computable functions.
+  Here we adopt a notation that emphasizes the computational interpretation of the theorem, where
+  the expression `run(p, y)` corresponds to $phi_p(y)$.
+].
 
-$
-  phi_e = phi_(g(e)).
-$
+Let us introduce two operations on program descriptions. The first is `run`, which executes a program on a given input. We write $run (p, y)$ for the result of executing program `p` on input `y`. Since a program may fail to terminate, this operation is partial.
 
-The function $g$ is a program transformation: given the description of a program, it returns the description of another program. The theorem states that every such transformation has a behavioral fixed point.
-
-It is worth emphasizing that the theorem does not assert $e = g(e)$. Equality concerns the partial functions computed by the programs, not their descriptions. On any given input, both computations must return the same result or both be undefined.
-
-How might we construct such a fixed point?
-
-=== Constructing Programs
-
-An acceptable numbering provides us with two important facilities. The first is _universal computation_: given the number of a program and its input, we can execute that program. The second is _effective specialization_, commonly known as the _s-m-n_ property.
-
-Specialization allows us to construct a program by fixing some inputs of an existing program. For example, given the following Python function,
+The second operation is `specialize`, which constructs a new program by fixing the first input of an existing program. For example, given a program that adds two numbers,
 
 ```python
 def add(x, y):
     return x + y
 ```
 
-we can construct a specialized function that fixes its first argument to `3`:
+specializing it to the number `3` produces a program equivalent to the following:
 
 ```python
 def add_three(y):
     return add(3, y)
 ```
 
-In the setting of computability theory, specialization is itself a computable operation on program descriptions. There is a total computable function $s$ such that
+In general, specialization satisfies the following property:
 
 $
-  phi_(s(a, x))(y) = phi_a(x, y),
+  run (specialize (p, x), y) = run (p, x, y)
 $
 
-where two-input computations are represented using a fixed computable encoding of pairs.
+Computing `specialize(p, x)` does not execute `p`. It merely constructs the description of another program. Unlike `run`, specialization is a total computable operation: we can construct a specialized program even when the program being specialized never terminates.#footnote[
+  This is the $m = n = 1$ instance of the _s-m-n theorem_, traditionally written as $phi_(s(p, x))(y) = phi_p(x, y)$.
+  // Formally, programs are numbered by natural numbers, and multiple inputs are represented using a computable encoding of tuples. Universality and effective specialization are the essential properties of the acceptable numbering used in this proof.
+]
 
-The number $s(a, x)$ describes a program obtained from program $a$ by fixing its first input to $x$. In particular, computing $s(a, x)$ constructs a program without executing it. The resulting program number can be used as ordinary data in subsequent computations.
+With these two operations, we can state Kleene's theorem in a form that closely resembles a programming problem.
+
+*Theorem (Kleene's second recursion theorem).* For every total computable program transformation `transform`, there exists a program `p` such that, for every input `y`,
+
+$
+  run (p, y) = run (transform (p), y)
+$
+
+Here and throughout the proof, equality means equality of partial computations: both sides return the same value, or neither is defined.
+
+In other words, every computable transformation of programs has a behavioral fixed point. The programs `p` and `transform(p)` need not have identical descriptions; they only need to compute the same function.
 
 === Deriving the Fixed Point
 
-Given a program transformation $g$, our goal is to construct a program with index $e$ satisfying $phi_e(y) = phi_(g(e))(y)$ for every input $y$.
+How might we construct such a program?
 
-If we already knew the number $e$, implementing the behavior on the right-hand side would be straightforward: compute $g(e)$ and execute the resulting program on $y$. The difficulty is that $e$ must be the number of the very program we are constructing.
+If we already had its description `p`, implementing the desired behavior would be straightforward:
 
-Specialization gives us a way to approach this difficulty. Let us try to obtain the desired program by specializing some two-input helper program $d$ to a value $x$, so that $e = s(d, x)$. Substituting this expression into the fixed-point equation gives
+```text
+def desired(y):
+    return run(transform(p), y)
+```
 
-$
-  phi_e(y) &= phi_(s(d, x))(y) \
-  &= phi_d(x, y).
-$
+The difficulty is that `p` must be the description of `desired` itself. We seem to need the program's description before we have finished constructing the program.
 
-We therefore need to arrange that
-
-$
-  phi_d(x, y) = phi_(g(s(d, x)))(y)
-$
-
-for our eventual choice of $x$.
-
-This reformulation reveals the remaining difficulty. The helper program receives $x$ as an input, and it knows how to compute the functions $s$ and $g$. But the computation on the right-hand side also requires the helper's own number $d$. We seem to have reproduced the original self-reference problem inside the helper.
-
-There is, however, something we have not yet decided: the value of $x$.
-
-Since we are free to choose the value to which the helper is specialized, we can choose it to be the helper's own number. The helper will then receive its description as an ordinary input, rather than having to discover it during execution.
-
-This choice suggests defining the helper by
+Specialization offers a way to postpone part of this construction. Instead of constructing the desired program directly, let us first construct a helper program `d` with two inputs, and then specialize it to some value `x`. Our desired program will consequently be
 
 $
-  phi_d(x, y) = phi_(g(s(x, x)))(y).
+  p = specialize (d, x)
 $
 
-This is an ordinary partial computable procedure. Given $x$ and $y$, it constructs the specialized program numbered $s(x, x)$, applies the transformation $g$, and executes the resulting program on $y$. Its implementation makes no reference to its own number, so we can construct it and obtain its index $d$ without circularity.
-
-Once we have constructed the helper, we specialize it to its own number, setting $e = s(d, d)$. It follows that
+Substituting this expression into the fixed-point equation gives
 
 $
-  phi_e(y) &= phi_(s(d, d))(y) \
-  &= phi_d(d, y) \
-  &= phi_(g(s(d, d)))(y) \
-  &= phi_(g(e))(y).
+  & run (specialize (d, x), y) \
+  & = run (transform (specialize (d, x)), y)
 $
 
-These are equalities of partial computations, and they hold for every input $y$. This proves the theorem.
+By the defining property of specialization, the left-hand side is simply `run(d, x, y)`. The helper program must therefore satisfy
 
-The construction $s(x, x)$ is the key to the proof. It specializes a program to its own description, an operation we will call _diagonal specialization_. Its two arguments serve different purposes: the first identifies the program to be specialized, while the second supplies its description as data.
+$
+  & run (d, x, y) \
+  & = run (transform (specialize (d, x)), y)
+$
 
-The self-reference emerges when we apply this operation to the helper itself. The helper need not contain its own description when it is constructed; it receives that description through specialization afterward.
+for the value of `x` that we eventually choose.
+
+We can now see what the helper needs to do. It receives `x` and `y` as inputs, constructs a specialized program, transforms that program, and executes the result. There is just one piece of information it is missing: its own description `d`.
+
+But we have not yet decided what value to supply as `x`. Since we are free to choose this value after constructing the helper, why not use it to supply the missing information? If we intend to choose `x = d`, we can implement the helper as follows:
+
+```python
+def helper(x, y):
+    p = specialize(x, x)
+    r = transform(p)
+    return run(r, y)
+```
+
+This is an ordinary program. It makes no reference to its own description, and every operation it performs can be implemented using the facilities we have introduced. We can therefore construct it and obtain its description, which we call `d`.
+
+Now comes the final step: specialize the helper to its own description.
+
+$
+  p = specialize (d, d)
+$
+
+Let us check that the resulting program satisfies the desired fixed-point equation:
+
+$
+  run (p, y) & = run (specialize (d, d), y) \
+             & = run (d, d, y) \
+             & = run (transform (specialize (d, d)), y) \
+             & = run (transform (p), y)
+$
+
+And that proves the theorem.
+
+The operation that emerged from our construction,
+// ```text
+// specialize(x, x)
+// ```
+$specialize(x, x)$,
+is called _diagonal specialization_.#footnote[
+  The term _diagonal_ refers to supplying the same value to both arguments of a binary operation. The derivation presented here is a reconstruction of the mathematical motivation behind the proof, rather than an account of its historical discovery.
+] Its two arguments serve different purposes: the first identifies a program to be specialized, while the second supplies a value to that program. By making these arguments identical, we arrange for a program to receive its own description as ordinary data.
+
+The crucial step was to postpone supplying that description until after the helper had been constructed. In this way, the apparently circular problem of constructing a program that knows its own description becomes a sequence of ordinary program-construction operations.
 
 == From Program Numbers to Source Code
 
-The recursion theorem gives us an immediate example of self-reference. Let $g(n)$ be the number of a program that ignores its input and returns $n$. The theorem supplies an index $e$ such that $phi_e(y) = e$ for every input $y$. We have obtained a program that returns its own number.
+The recursion theorem gives us an immediate example of self-reference. Let `transform` take a program description `n` and return a program that ignores its input and returns `n`. The theorem supplies a description `p` such that `run(p, y)` returns `p` for every input `y`. We have obtained a program that returns its own number.
 
 A quine, however, must print its exact source rather than an abstract program number. It must also satisfy our restriction on observable effects. To obtain such a program, we will translate the construction in the proof into operations on source strings.
 
@@ -249,7 +282,7 @@ In the numerical proof, a program number serves both as an identifier of a progr
 
 Quotation here is simply the encoding of an explicitly supplied template. It does not involve reflective access to the currently executing program. It turns a known syntactic object into data, rather than retrieving an implicit program representation from the execution context.
 
-We can now translate the diagonal specialization $s(x, x)$ into our source-level setting:
+We can now translate the diagonal specialization `specialize(x, x)` into our source-level setting:
 
 $
   upright("diag")(T) = upright("plug")(T, upright("quote")(T)).
@@ -270,7 +303,7 @@ Both steps are ordinary string computations. We assume that they can be implemen
 Recall the helper program from the numerical proof:
 
 $
-  phi_d(x, y) = phi_(g(s(x, x)))(y).
+  run (d, x, y) = run (transform (specialize (x, x)), y).
 $
 
 Its computation consists of three steps: construct the diagonal specialization, apply the program transformation, and execute the resulting program.
@@ -297,9 +330,9 @@ $
 The final step of the numerical proof was to specialize the helper to its own number. We perform exactly the same operation here, setting $q = upright("diag")(D_F)$. Consequently,
 
 $
-  ⟦q⟧ &= ⟦upright("plug")(D_F, upright("quote")(D_F))⟧ \
-  &= ⟦F(upright("diag")(D_F))⟧ \
-  &= ⟦F(q)⟧.
+  ⟦q⟧ & = ⟦upright("plug")(D_F, upright("quote")(D_F))⟧ \
+      & = ⟦F(upright("diag")(D_F))⟧ \
+      & = ⟦F(q)⟧.
 $
 
 Under the stated assumptions, we have obtained a source-level behavioral fixed point.
@@ -379,8 +412,8 @@ $
 Since $t$ is itself the representation of $D$, the diagonal specialization of $D$ is
 
 $
-  q &= upright("plug")(D, upright("quote")(D)) \
-  &= t."format"(t) dot N.
+  q & = upright("plug")(D, upright("quote")(D)) \
+    & = t."format"(t) dot N.
 $
 
 Writing out the resulting source gives our original program:
@@ -392,14 +425,14 @@ print(s.format(s))
 
 When this program runs, the assignment restores the template representation $t$. The call `s.format(s)` fills the template's replacement field with a string literal representing that same template. Finally, `print` appends the newline required by our convention. Its output is exactly $t."format"(t) dot N = q$.
 
-The two occurrences of `s` in `s.format(s)` correspond to the two occurrences of $d$ in the construction $s(d, d)$ from Kleene's proof. One supplies the program to be specialized; the other supplies its description as data.
+The two occurrences of `s` in `s.format(s)` correspond to the two occurrences of `d` in `specialize(d, d)` from Kleene's proof. One supplies the program to be specialized; the other supplies its description as data.
 
 We began with the apparent impossibility of fitting a complete copy of a program inside itself. The recursion theorem resolves this difficulty by constructing a helper that receives its own description through specialization. Once given that description, the helper can reconstruct the complete program.
 
 A quine is simply a program that has decided to print the result.
 
-== Further Reading
+// == Further Reading
 
-For another account of the relationship between the recursion theorem and program construction, see _Kleene Second Recursion Theorem: A Functional Pearl_@kleeneSecondRecursionTheoremPearl, which explores the theorem from the perspective of staged programming.
+// For another account of the relationship between the recursion theorem and program construction, see _Kleene Second Recursion Theorem: A Functional Pearl_@kleeneSecondRecursionTheoremPearl, which explores the theorem from the perspective of staged programming.
 
 #bibliography("references.bib")

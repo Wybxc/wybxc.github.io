@@ -28,5 +28,10 @@
       html.elem("span")[#link.body]
     }
   }
-  footnote(it)
+  // Full citations omit the locator, so display it in the same sidenote.
+  if it.form == "full" and it.supplement != none {
+    footnote[#it #it.supplement.]
+  } else {
+    footnote(it)
+  }
 }
