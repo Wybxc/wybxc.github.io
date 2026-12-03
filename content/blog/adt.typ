@@ -17,476 +17,631 @@
 
 = Recursive Algebraic Data Types are Interesting
 
-#aside(
-  is-note: true,
-)[_Note_: This article was written while I was serving as a teaching assistant and preparing supplementary materials for Introduction to Computing (Honor Class on Functional Programming). Considering the content too advanced for the course, I decided to separate it out and publish it as an independent blog post.]
+#aside(is-note: true)[_Note_: This article originated from some supplementary materials I prepared while serving as a teaching assistant for Introduction to Computing (Honor Class on Functional Programming). As the discussion gradually wandered beyond the scope of the course, I decided to turn it into an independent article.]
 
-Today we are going to talk about *recursive algebraic data types*. As the name suggests, they provide an algebraic representation#footnote[
-  As for the term "algebraic data type" (ADT), refer to #link("../parametricity/#loc-4")[my previous article].
-] of recursive data types.
+One of my favorite things about algebraic data types#footnote[
+  *Algebraic data types.* For an introduction to the algebraic interpretation of types, see #link("../parametricity/#loc-4")[my previous article on parametricity]. Throughout the article, addition of types denotes a tagged, disjoint union, and multiplication denotes a Cartesian product.
+] is how seriously we can take the word _algebraic_. We are accustomed to interpreting a type with two alternative constructors as a sum, and a constructor with multiple arguments as a product. But if these operations really deserve their algebraic names, perhaps there is something more we can do with them. Instead of merely translating type declarations into algebraic expressions, can we actually solve equations involving types?
 
 == A Taste of Recursive Algebraic Data Types
 
-In algebraic data types, operations such as the multiplication, addition, and exponentiation of types allow us to build complex structures out of elementary types.
-However, these operations carry an inherent limitation: beginning with finite types and applying a finite number of operations will inevitably yield another finite type. Yet in programming, we frequently encounter infinite structures, such as the `List` type, whose values can grow unbounded despite being generated through a finite set of constructors. How can we characterize such types algebraically?
-
-Recall the definition of `List` in Haskell:
+The algebra of types allows us to build complicated types out of simple ones through addition, multiplication, and exponentiation. There is, however, a limitation to these operations: starting with finite types and applying a finite number of such operations, we can only obtain another finite type. Recursive data types offer a surprisingly economical way around this limitation. Consider the familiar declaration of a list in Haskell:
 
 ```haskell
 data List a = Nil | Cons a (List a)
 ```
 
-Here `a` is the element type, and a *constructor* is an operation that builds a value of the declared type. `Nil` builds a list without arguments; `Cons` builds one from an element and another list. The `|` separates these two alternatives.
-
-Because `List a` appears within its own definition, it is known as a *recursive type*. When encountering this definition for the first time, one might naturally wonder: how can such a formulation represent what we commonly think of as a "list"?
-Ordinarily, we conceive of a list as an ordered sequence of elements whose length can be inspected; these properties may not seem immediately apparent from a pair of self-referential constructors.
-Yet this recursive declaration is, in fact, a faithful representation of the list concept.
-We can answer this using the algebra of types.
-
-Here, the two constructors are combined via a disjoint union, corresponding to the addition of types.
-The constructor `Nil` takes no arguments and admits only a single value, mapped to $1$; `Cons a (List a)` pairs a value of type `a` with another list, yielding the product $a times List a$. Thus, we obtain the algebraic equation:
+A list is either empty or consists of an element followed by another list. The two alternatives correspond to a sum, while the two arguments of `Cons` correspond to a product. Writing $A$ for the element type and $L$ for the list type, we obtain the equation
 
 $
-  List a cong 1 + a times List a,
+  L cong 1 + A times L,
 $
 
-where $cong$ denotes an *isomorphism of types*: there are functions in both directions whose composites are the identity functions. Such functions convert between the two representations without losing any information.
+where $cong$ denotes a type isomorphism. The constructor `Nil` accounts for the singleton type $1$, and `Cons` accounts for the product $A times L$.
 
-How do we solve this equation? Suppose we temporarily set aside type-theoretic interpretations and treat it as an ordinary polynomial equation. Letting $L$ represent $List a$, we rewrite it as:
-$
-  L = 1 + a times L.
-$
+There is something curious about this equation. We ordinarily think of a list as a sequence of elements, possibly of considerable length, yet its algebraic description makes no mention of sequences or lengths. It merely describes a choice between two constructors, one of which refers back to the type itself. Can we recover our familiar understanding of lists from this rather modest equation?
 
-Treating $L$ and $a$ as rational numbers, with $a != 1$, and applying standard algebra, we obtain the solution:
+Let us temporarily regard the type equation as an ordinary algebraic equation in a variable $z$:
+
 $
-  L = 1/(1 - a).
+  L = 1 + z L.
 $
 
-But there is no division operation in algebraic data types!
-How should we make sense of this result in terms of types? We can interpret $1/(1 - a)$ as a *formal power series*. A formal power series $sum_(n=0)^infinity c_n a^n$ is specified by its sequence of coefficients $(c_0, c_1, dots)$; $a$ is a symbol, and no numerical convergence is required. Addition is performed coefficient by coefficient. For series with coefficients $(c_i)_i$ and $(d_i)_i$, the coefficient of $a^n$ in their product is the finite sum $sum_(i=0)^n c_i d_(n-i)$. With integer coefficients, these operations define a ring of formal series. In this ring, multiplying the following series by $1-a$ gives $1$:
-$
-  L = 1 + a + a^2 + a^3 + dots.c.
-$
+Solving for $L$ gives
 
-We can validate this solution by substituting it back into the original equation:
 $
-  L & = 1 + a + a^2 + a^3 + dots \
-    & = 1 + a times (1 + a + a^2 + dots) \
-    & = 1 + a times L.
+  L = frac(1, 1 - z).
 $
 
-Having verified this series algebraically, what does it suggest for types? Here $a$ is a formal variable; it is not yet a type. Because the coefficients are nonnegative integers, the series suggests a candidate type expression: replace each power by a product of element types and the sum by a disjoint union. An identity of series alone does not prove a type isomorphism, nor does it select one solution of a recursive type equation. We will supply that structural argument using initial algebras.
+Division is not among our operations on types, but the expression on the right has a familiar expansion. Interpreting it as a _formal power series_#footnote[
+  *Formal power series.* A formal power series $sum_(n >= 0) c_n z^n$ is a sequence of coefficients equipped with addition and multiplication. Addition is coefficientwise, while the coefficient of $z^n$ in a product is the finite sum $sum_(i = 0)^n c_i d_(n - i)$. These operations make $R [[z]]$ a ring whenever $R$ is a commutative ring. The identity $(1 - z) (1 + z + z^2 + dots.c) = 1$ holds in this ring without any assumption concerning numerical convergence. Herbert S. Wilf's _generatingfunctionology_ provides an accessible introduction to these techniques.
+]#cite(<wilfGeneratingfunctionology1994>), we obtain
 
-Interpreting it term by term:
+$
+  L = 1 + z + z^2 + z^3 + dots.c.
+$
 
-- $1$ corresponds to sequences of length 0, with `Nil` (the empty sequence) being the sole inhabitant;
-- $a$ represents sequences of length 1;
-- $a^2$, given by $a times a$, is the type of ordered pairs of elements of `a` and thus represents sequences of length 2;
-- $a^3$, by the same logic, corresponds to sequences of length 3;
-- and so forth.
+Unlike the fraction from which it was derived, this expression involves only sums and products, precisely the operations that we already understand in the algebra of types. More importantly, it no longer refers to $L$ itself. Replacing the formal variable $z$ with the element type $A$ suggests the following representation:
 
-Consequently, $1 + a + a^2 + dots.c$ represents precisely the sum of "all possible finite-length#footnote[
-  We first interpret this declaration as an inductive type, whose values are built using finitely many constructor applications. Actual Haskell also permits infinite lists through lazy evaluation. We will give finite and infinite lists a common interpretation using final coalgebras later; partially defined values remain outside our model.
-] sequences." In other words, any value of `List a` is either an empty sequence, or a sequence of length 1, length 2, and so on, forming an infinite sum type. The series describes these finite lengths explicitly. We will justify its interpretation as a recursive type below.
+$
+  bbox(List (A) cong 1 + A + A^2 + A^3 + dots.c)
+$
+
+The interpretation is quite natural. The first summand represents the empty list, the second represents lists with one element, and $A^n$ represents ordered tuples of $n$ elements. The infinite sum collects all possible finite lengths into a single type. Indeed, given a finite list, we can read its elements into a tuple and place that tuple in the summand corresponding to its length. Conversely, given an element of the $n$-th summand, we can construct a list by applying `Cons` to its $n$ elements and ending with `Nil`. These two operations are inverse to each other.
+
+What I find particularly pleasing about this calculation is that the algebra has recovered a description of lists that was not explicit in their original declaration. We started with a recursive description, in which a list was defined in terms of another list, and arrived at a description that classifies lists by their lengths. The exponent of each term tells us how many times the recursive constructor has been applied.
+
+This suggests that solving a recursive type equation might reveal something about the internal structure of its values. For lists, the answer happens to be rather obvious. Let us try something less obvious.
 
 == Binary Trees and Catalan Numbers
 
-This algebraic technique for solving type equations admits even richer and more intriguing applications. For instance, we can use it to determine how many distinct shapes a binary tree with $n$ elements can have.
-
-In combinatorics, this quantity is given by the $n$-th Catalan number. Here left and right children are distinguished, and $n$ counts non-empty nodes. Letting $B_n$ denote the number of distinct shapes, we have $B_0=1$ for the empty tree and, for $n >= 1$, the recurrence relation $ B_n = sum_(i=0)^(n-1) B_i B_(n-1-i), $
-which can be solved to produce the closed-form solution $ B_n = 1/(n+1) binom(2n, n). $
-
-The recursive type declaration leads to the same counting equation. We can solve that equation by formal algebra, then justify its interpretation by decomposing finite trees into shapes and labels.
-
-Let's define a binary tree in Haskell as
+Consider a binary tree whose non-empty nodes each carry an element of type $A$:
 
 ```haskell
-data Tree a = Empty | Node a (Tree a) (Tree a)
+data Tree a
+  = Empty
+  | Node a (Tree a) (Tree a)
 ```
 
-This translates into the recursive algebraic data type equation
+Unlike a list, a binary tree has two recursive components. Its type equation is therefore
+
 $
-  Tree a cong 1 + a times Tree a times Tree a
+  T cong 1 + A times T^2.
 $
 
-and its corresponding algebraic equation, where $T$ represents $Tree a$,
-$
-  T = 1 + a T^2.
-$
+Applying the same algebraic trick as before, we consider the formal equation
 
-Just as we did when solving for `List a`, we seek a solution for $T$ in the form of a power series in $a$.
-This time, however, the equation is quadratic in $T$, meaning that solving for $T$ directly and expanding the resulting radical can become cumbersome. Instead, we can apply the Lagrange inversion formula to extract the coefficients of the power series expansion of $T$ in terms of $a$ directly.
-
-The formula we need is the following: if $U(a)=a phi(U(a))$ has zero constant coefficient, then, for $n >= 1$,
 $
-  [a^n] U(a) = 1/n [t^(n-1)] phi(t)^n.
-$
-Here $[x^n]f(x)$ denotes the coefficient of $x^n$ in a formal series $f(x)$, and $t$ is an independent formal variable. We use this formula over rational coefficients, with $phi(0) != 0$; the equation determines $U(a)$ recursively, one coefficient at a time.
-
-Setting $U = T - 1$ gives $U=a(U+1)^2$, with zero constant coefficient. Taking $phi(t)=(t+1)^2$ therefore yields
-$
-  [a^n] U = 1/n [t^(n-1)] (t + 1)^(2n) = 1/n binom(2n, n-1) = 1/(n+1) binom(2n, n).
+  T = 1 + z T^2.
 $
 
-The binomial coefficient $binom(m,k)=m!/(k!(m-k)!)$ counts choices of $k$ positions from $m$, and is the coefficient of $t^k$ in $(1+t)^m$; $m!=1 times 2 times dots times m$, with $0!=1$.
+What should we expect from a power series solution to this equation? A tree with $n$ non-empty nodes contains $n$ elements of type $A$, so we might hope that the term $z^n$ corresponds to $A^n$. There is, however, a new ingredient: whereas a list of a given length has only one possible shape, a binary tree with a given number of nodes can have many different shapes. Two nodes, for instance, can form either a root with a left child or a root with a right child.
 
-That is, $ U = sum_(n = 1)^∞ 1/(n+1) binom(2n, n) a^n, $
+Consequently, a power series of the form
 
-and $ T & = U+1 = sum_(n = 0)^∞ 1/(n+1) binom(2n, n) a^n \
-  & = 1 + a + 2a^2 + 5a^3 + 14a^4 + dots.c. $
-
-The series suggests the following decomposition of the finite binary-tree type, which we will justify after constructing that type:
-- $1$ corresponds to the empty tree;
-- $a$ represents trees with 1 node;
-- $2a^2$ accounts for trees with 2 nodes, exhibiting 2 distinct shapes;
-- $5a^3$ accounts for trees with 3 nodes, exhibiting 5 distinct shapes;
-- and so on.
-
-Thus the candidate coefficient for trees with $n$ nodes is the $n$-th Catalan number:
 $
-  1/(n+1) binom(2n, n).
+  T = sum_(n = 0)^infinity c_n z^n
 $
+
+should tell us not only how many elements a tree contains, but also how many ways those elements can be arranged into a tree. The coefficient $c_n$ would count the possible shapes of a binary tree with $n$ non-empty nodes.
+
+To see why this interpretation works, let $S_n$ be the set of ordered binary-tree shapes with exactly $n$ non-empty nodes. Every finite binary tree can be separated into its shape and its node labels: erase the labels to obtain an element of $S_n$, and record the labels in preorder to obtain an element of $A^n$. Conversely, the shape determines where each of those labels belongs. We therefore have the type isomorphism
+
+$
+  Tree (A) cong sum_(n = 0)^infinity S_n times A^n.
+$
+
+The shape of a non-empty tree consists of a root together with two smaller tree shapes. If the left subtree contains $i$ nodes, the right subtree must contain $n - 1 - i$ nodes. Hence, writing $c_n = | S_n |$, we obtain
+
+$
+  c_0 = 1, wide c_n = sum_(i = 0)^(n - 1) c_i c_(n - 1 - i).
+$
+
+But this is exactly the recurrence obtained by comparing the coefficients of $T = 1 + z T^2$. The algebraic equation for the type and the generating-function equation for its shapes agree because they describe the very same recursive decomposition.#footnote[
+  *The symbolic method.* The systematic translation of combinatorial specifications into generating-function equations is known as the symbolic method. See Chapter I of Flajolet and Sedgewick's _Analytic Combinatorics_. Its treatment of combinatorial constructions has much in common with the familiar algebra of data types.
+]#cite(<flajoletAnalyticCombinatorics2009>)
+
+We could now solve the quadratic equation and expand the resulting square root. There is, however, a more systematic technique for extracting the coefficients of a recursively defined power series: the _Lagrange inversion formula_.#footnote[
+  *Lagrange inversion.* The formula used here holds for $n >= 1$ over a field of characteristic zero, with $phi (0) != 0$. The equation $U = z phi (U)$ determines a unique formal power series $U$ with zero constant term. See Wilf, _generatingfunctionology_, §5.1, for a derivation and further applications.
+]#cite(<wilfGeneratingfunctionology1994>) In the form that we need, if $U (z) = z phi (U (z))$, where $U$ has zero constant term, then
+
+$
+  [z^n] U (z) = frac(1, n) [t^(n - 1)] phi (t)^n.
+$
+
+Here $[z^n] U (z)$ denotes the coefficient of $z^n$ in $U (z)$.
+
+Setting $U = T - 1$ transforms our equation into $U = z (1 + U)^2$, to which we can directly apply the formula:
+
+$
+  [z^n] U (z) &= frac(1, n) [t^(n - 1)] (1 + t)^(2 n) \
+  &= frac(1, n) binom(2 n, n - 1) \
+  &= frac(1, n + 1) binom(2 n, n).
+$
+
+Adding back the constant term, we arrive at
+
+$
+  T &= sum_(n = 0)^infinity frac(1, n + 1) binom(2 n, n) z^n \
+  &= 1 + z + 2 z^2 + 5 z^3 + 14 z^4 + dots.c.
+$
+
+The numbers that have appeared in our calculation are the famous _Catalan numbers_:
+
+$
+  C_n = frac(1, n + 1) binom(2 n, n).
+$
+
+#let tree-shape-description = "Five rooted binary trees: a left-left chain, a left-right chain, a root with two children, a right-left chain, and a right-right chain."
+
+#figure(
+  web(invert(render(box(width: 15em, height: 2.6em, {
+    let trees = (
+      ((-1, 1, 0), (-2, 2, 1)),
+      ((-1, 1, 0), (0, 2, 1)),
+      ((-1, 1, 0), (1, 1, 0)),
+      ((1, 1, 0), (0, 2, 1)),
+      ((1, 1, 0), (2, 2, 1)),
+    )
+    for (index, children) in trees.enumerate() {
+      let origin = (3 * index + 1.5) * 1em
+      let nodes = ((origin, 0.3em),) + children.map(((x, depth, _)) => (
+        origin + x * 0.52em,
+        0.3em + depth * 0.95em,
+      ))
+      for (child, (_, _, parent)) in children.enumerate(start: 1) {
+        place(top + left, line(start: nodes.at(parent), end: nodes.at(child), stroke: 0.075em))
+      }
+      for (x, y) in nodes {
+        place(top + left, dx: x - 0.15em, dy: y - 0.15em, circle(radius: 0.15em, fill: black))
+      }
+    }
+  }))), render: body => html.span(role: "img", aria-label: tree-shape-description, body)),
+  caption: [The five ordered binary-tree shapes with three non-empty nodes, corresponding to the term $5 A^3$. Empty children are omitted.],
+  alt: tree-shape-description,
+)
+
+Returning to our algebra of types, we can now write
+
+$
+  bbox(Tree (A) cong 1 + A + 2 A^2 + 5 A^3 + 14 A^4 + dots.c)
+$
+
+where $n B$ denotes the sum of $n$ copies of the type $B$.
+
+Notice how much information has been extracted from a single line of Haskell. There was no explicit enumeration of tree shapes in the declaration of `Tree`, nor was there any mention of binomial coefficients. Yet the declaration contains enough structural information to determine them. Addition records alternatives, multiplication records independent choices of components, and recursion allows these choices to be repeated at arbitrarily large scales. The generating function translates this structural information into something we can manipulate using ordinary algebra.
+
+In this sense, an algebraic data type is also a combinatorial specification. The same expression can describe a datatype to a programmer and a counting problem to a combinatorialist.
 
 == Formal Parameters and Completion
 
-When introducing recursive types in the opening section, we selected `List a` as our guiding example. But why not examine the even simpler natural number type? Let us give it a try.
-
-Expressing the definition of natural numbers in Haskell
+When we began our discussion of recursive types, we chose lists as our first example. One might wonder why we did not start with an even simpler recursive type: the natural numbers.
 
 ```haskell
 data Nat = Zero | Succ Nat
 ```
 
-as an algebraic equation yields
+Reading this declaration algebraically gives us $N cong 1 + N$. Following our previous approach, we might try to solve the corresponding equation
+
 $
   N = 1 + N.
 $
 
-Interpreted in any number field, this equation clearly has no solution: subtracting $N$ from both sides leaves the contradiction $0 = 1$.
-How can this be?
-Does this imply that the natural number type is not a valid type?
-Certainly not.
-Rather, the flaw lies in how we are interpreting the equation.
+Unfortunately, subtracting $N$ from both sides leaves us with $0 = 1$. Our algebraic trick, which worked so beautifully for lists and binary trees, seems to fail for the simplest recursive data type of all.
 
-To keep track of the number of `Succ` constructors, introduce a formal variable $a$ and consider
+What distinguishes the natural numbers from our previous examples? In both lists and binary trees, every application of a recursive constructor introduces an element of type $A$. The corresponding formal variable $z$ therefore remembers something about the construction of a value: its exponent records how many elements have been introduced. Natural numbers carry no such elements, but they possess an equally natural notion of size—the number of times `Succ` has been applied. Let us introduce a formal variable to record this quantity, giving each application of `Succ` a weight of $z$. The resulting equation is
+
 $
-  N = 1 + a N.
+  N = 1 + z N,
 $
 
-The coefficient of $a^n$ counts the values constructed using exactly $n$ successors. This is the same formal equation we solved for `List a`, giving
+and its solution is once again the geometric series $N = 1 + z + z^2 + dots.c$. Each coefficient is $1$, telling us that there is exactly one natural number constructed with any given number of successors. Translating this information back into the algebra of types, we obtain
+
 $
-  N = sum_(n = 0)^∞ a^n.
+  NN cong underbrace(1 + 1 + 1 + dots.c, "countably many summands").
 $
 
-We now interpret each power $a^n$ as a singleton type, since there is exactly one natural number with $n$ successors. The resulting type expression is
-$
-  N = sum_(n = 0)^∞ 1 = 1 + 1 + 1 + dots.c.
-$
+The natural numbers are, after all, the type of lists whose elements carry no information. Each list is distinguished solely by its length.
 
-This step changes the interpretation from formal series to types. It is not numerical evaluation at $a=1$, which is not defined for an arbitrary formal power series. The infinite sum of singleton types retains a separate tag $n$ for each summand, and therefore has one value for each natural number.
+This example reveals the role of the formal variable in our calculations. It is a marker of size, allowing us to separate recursive structures into collections of finite objects. Mathematicians call such an organization a _grading_.#footnote[
+  *Grading.* More generally, a graded set consists of a family of sets $(S_n)_(n in NN)$, where $S_n$ contains the objects of size $n$. When each $S_n$ is finite, its ordinary generating function is $sum_n | S_n | z^n$. Disjoint union adds these generating functions, while Cartesian product, equipped with the sum of the sizes of its components, multiplies them. The formal variable records size rather than the identity of a particular element type.
+] A formal power series lets us work with arbitrarily large structures while keeping the information associated with each individual size separate. The original equation $N = 1 + N$ forgets precisely this information, whereas the graded equation $N = 1 + z N$ retains it.
 
-We still need to define such an infinite sum of types. A *completion* will enlarge our system so that these sums exist, while preserving the operations already used for non-recursive types. Formal series supplied the coefficients; the completion must supply actual types and their functions.
+There is, however, a more fundamental difficulty with the expression we have obtained. We began with an algebra of types that provides addition and multiplication, and our calculations have led us to expressions involving infinitely many summands. The natural number type requires a countably infinite sum of singleton types; the list type requires a countably infinite sum of finite products. Such expressions extend beyond the operations with which we started.
+
+This situation has a familiar counterpart elsewhere in mathematics. Rational numbers support the ordinary operations of arithmetic, yet there are natural mathematical constructions, such as taking the limit of a Cauchy sequence, whose results need not be rational. By passing from the rationals to the reals, we obtain a richer system in which those constructions become possible while preserving the arithmetic we already had.
+
+We would like to do something similar for the algebra of types: enlarge our collection of types so that the infinite expressions arising from recursive definitions become meaningful, while preserving the existing operations and their relationships. In other words, we would like a _completion_ of our type algebra.
 
 == A Categorical Completion of the Type Algebra
 
-The algebraic system for non-recursive types is a *bicartesian closed category* (BiCCC): a category with finite products, finite coproducts, and exponentials. Its objects interpret types and its arrows interpret functions. The operations
-$
-  bold(0), quad bold(1), quad A+B, quad A times B, quad B^A
-$
-interpret the empty type, the unit type, the tagged sum type, the pair type, and the function type, respectively. Thus booleans are $bold(1)+bold(1)$, and boolean functions have type $(bold(1)+bold(1))^(bold(1)+bold(1))$. We write $n A$ for $n$ copies of $A$ in a sum, and $A^n$ for $n$ copies in a product, with $A^0=bold(1)$.
+The algebra of types has a natural categorical formulation. A category with finite products, finite coproducts, and exponentials is called a _bicartesian closed category_ (BiCCC). Its objects represent types, and its morphisms represent functions. The familiar operations of the type algebra then acquire categorical interpretations:#footnote[
+  *Bicartesian closed categories.* The categorical interpretation of function types is expressed by the natural isomorphism \
+  $cal(C) (X times A, B) cong cal(C) (X, B^A).$ \
+  In particular, $A times -$ is a left adjoint and therefore preserves coproducts. This accounts for the familiar distributive law $A times (B + C) cong A times B + A times C$. The recursive type expressions considered in this article are polynomial in their recursive variables.
+]
 
-This makes finite type expressions precise, but does not supply the infinite sum needed for lists. For example, the category of finite sets is a BiCCC, yet an infinite sum of singleton types cannot be a finite set. The obstruction comes from the available types, rather than from numerical divergence.
+#table(
+  columns: (1fr, 1fr),
+  inset: 0.5em,
+  table.header([*Type expression*], [*Categorical interpretation*]),
+  [$0$], [Initial object],
+  [$1$], [Terminal object],
+  [$A + B$], [Coproduct],
+  [$A times B$], [Product],
+  [$B^A$], [Exponential object],
+)
 
-One way to obtain the required infinite constructions while preserving the existing type operations is the following completion. It is not necessary to choose this particular construction if we already work in sets. For this construction, we also require the BiCCC $cal(C)$ to be *extensive*. The relevant meaning is that sum branches are disjoint, and a map into a sum determines a corresponding decomposition of its domain:
-$
-  f: X -> A+B
-  quad "gives" quad X cong X_A+X_B.
-$
-The two pieces map to $A$ and $B$, respectively. In sets these are exactly the inputs sent to each branch. This allows a function to choose different branches for different inputs, while keeping that choice explicit#footnote[
-  We assume $cal(C)$ is small, meaning that its objects and arrows form sets. The full definition of extensivity is given by Carboni, Lack, and Walters in #link("https://doi.org/10.1016/0022-4049(93)90035-R")[_Introduction to extensive and distributive categories_]. We only need the finite version here.
-].
+The category of finite sets is an example of a BiCCC. We can form the sum of two finite sets, the product of two finite sets, and the set of all functions between them. Nevertheless, there is no finite set corresponding to $1 + 1 + 1 + dots.c$. Thus, even a category that fully supports the ordinary algebra of types need not contain the objects suggested by our recursive type equations.
 
-A standard completion first embeds the original types into a category of *presheaves*, then applies *sheafification*:
-$
-  cal(C) ->^y PSh(cal(C)) ->^a Sh(cal(C),J),
-  quad cal(E):=Sh(cal(C),J).
-$
-Here a presheaf records values with a varying parameter object $X$. The embedding $y$ represents a type $A$ by its parameterized values, namely the maps $X -> A$.
+Suppose we have a small BiCCC $cal(C)$, and we wish to embed it into a larger category that admits arbitrary small limits and colimits. A natural candidate is its category of _presheaves_,
 
-The second step corrects how sums behave. A sum of presheaves initially asks the entire parameter object to choose one branch. But a map $X -> A+B$ may use both branches on the two pieces $X_A,X_B$. *Sheafification* allows values specified separately on pieces of a finite decomposition to combine into a value on the whole object, and identifies descriptions that agree on those pieces. The symbol $J$ specifies these finite decompositions, including the empty decomposition of $bold(0)$; $Sh(cal(C),J)$ is the category of assignments satisfying this gluing requirement, called *sheaves*#footnote[
-  A general construction and its properties can be found in the Stacks Project, #link("https://stacks.math.columbia.edu/tag/00W1")[Sheafification]. The details of that construction are not needed for the type calculations below.
-].
-
-For this choice of $J$, the composite embedding $L=a compose y$ retains all maps between original types and preserves their finite sums, products, and function types. For example,
 $
-  L(A+B) cong L(A)+L(B),
-  quad L(B^A) cong L(B)^(L(A)).
+  PSh (cal(C)) = [cal(C)^(upright("op")), bold("Set")].
 $
-Here is why these preservation claims hold for this topology. A representable presheaf $y(B)$ is already a sheaf: maps from the pieces of a finite coproduct into $B$ glue uniquely to a map from the coproduct. Consequently $L(B)$ can be identified with $y(B)$, and the Yoneda lemma gives full faithfulness. Yoneda preserves products. For function types, the exponential in presheaves satisfies
+
+A presheaf associates a set of values with each object $X$ of $cal(C)$, together with a way of transporting those values along morphisms into $X$. We can interpret a type $A$ as such a presheaf by considering not merely its individual inhabitants, but all its parameterized inhabitants: functions $X -> A$, for every possible parameter type $X$. This gives the celebrated _Yoneda embedding_:#footnote[
+  *The Yoneda embedding.* The Yoneda lemma gives a natural bijection \
+  $op("Nat") (y (A), H) cong H (A)$ \
+  for every presheaf $H$. Taking $H = y (B)$ shows that functions between the original types correspond exactly to natural transformations between their representable presheaves.
+]
+
 $
-  ((y(B))^(y(A)))(X)
-  cong sans("Nat")(y(X) times y(A),y(B))
-  cong cal(C)(X times A,B)
-  cong cal(C)(X,B^A).
+  y : cal(C) arrow.r.long PSh (cal(C)), wide y (A) = cal(C) (-, A).
 $
-Here $sans("Nat")$ denotes natural transformations. This identifies the presheaf exponential with the representable sheaf $y(B^A)$; its universal property therefore also holds among sheaves.
 
-For sums, extensivity says that every map $X -> A+B$ decomposes $X$ into the part mapping to $A$ and the part mapping to $B$. On that covering decomposition it is a section of one branch at a time. Disjointness ensures that these local descriptions identify exactly the same maps after gluing. Thus sheafifying the presheaf sum $y(A)+y(B)$ gives $y(A+B)$. The empty cover gives the corresponding statement for $bold(0)$. These arguments establish preservation for this embedding; they do not assert that sheafification preserves arbitrary exponentials.
+The presheaf category provides the infinite constructions we are looking for, and the Yoneda embedding preserves the relationships between the original objects of $cal(C)$. It also preserves products and exponentials. At first sight, it seems that we have found exactly the completion we wanted.
 
-The new category $cal(E)$ is again a BiCCC, and it supplies the infinite sums, chain colimits, and chain limits used below. This is the purpose of the completion: our existing type algebra continues to work, and its infinite constructions now denote actual objects.
+There is one rather interesting obstacle: the Yoneda embedding does not generally preserve sums.
 
-To keep the remaining discussion concrete, we describe values and functions in sets. This is also the result of the completion when we begin with a small skeleton of finite sets: a sheaf $H$ is determined by the set $H(bold(1))$, since the decomposition of an $n$-element set into singletons forces $H(n) cong H(bold(1))^n$. The chain constructions below work in the general $cal(E)$ as well; the explicit disjoint-union representation by ordinary finite and infinite lists is a statement about sets.
+To understand why, let us examine the two sides of the desired isomorphism $y (A + B) cong y (A) + y (B)$ at a parameter type $X$:
+
+$
+  y (A + B) (X) &= cal(C) (X, A + B), \
+  (y (A) + y (B)) (X) &= cal(C) (X, A) + cal(C) (X, B).
+$
+
+The difference is subtle but important. A function $X -> A + B$ can choose a different summand for each of its inputs. A value of the second expression, on the other hand, is either a function $X -> A$ or a function $X -> B$: the choice of summand is made once for the entire parameter type.
+
+For example, consider the function
+
+```haskell
+choose :: Bool -> Either () ()
+choose False = Left ()
+choose True  = Right ()
+```
+
+This is a perfectly ordinary function into a sum type, but it cannot be regarded as a choice between a function into the left summand and a function into the right summand. It uses both summands, depending on its input.
+
+The difficulty suggests its own solution. Although `choose` does not make a uniform choice over its entire domain, it does make a uniform choice on each of two smaller pieces: the singleton containing `False`, and the singleton containing `True`. If we can decompose the parameter type into such pieces, we can represent the function locally and then recover the original function by gluing its local descriptions together.
+
+This property of sum types is captured by the categorical notion of _extensivity_.#footnote[
+  *Extensivity.* The formal definition of an extensive category with finite coproducts requires the canonical functor \
+  $(cal(C) slash A) times (cal(C) slash B) arrow.r.long cal(C) slash (A + B)$ \
+  to be an equivalence, including the corresponding condition for the empty coproduct. See Carboni, Lack, and Walters for the formal definition.
+]#cite(<carboniExtensiveDistributiveCategories1993>) In an extensive category, a morphism $f : X -> A + B$ induces a decomposition of its domain into two pieces,
+
+$
+  X cong X_A + X_B,
+$
+
+such that the restriction of $f$ to $X_A$ maps into $A$, and its restriction to $X_B$ maps into $B$. In the category of sets, these pieces are simply the inverse images of the two summands. Extensivity allows us to retain this familiar interpretation of sum types in an abstract category.
+
+Assume, then, that our original category $cal(C)$ is also extensive. We regard each finite coproduct decomposition of an object as a _cover_ of that object. These covers define a Grothendieck topology $J$ on $cal(C)$. A presheaf satisfying the corresponding gluing property is called a _sheaf_: its values on an object can be recovered uniquely from their restrictions to the pieces of a covering decomposition. The process of freely equipping a presheaf with this property is called _sheafification_.#footnote[
+  *Sheafification.* On the extensive category $cal(C)$, the finite coproduct decompositions form a basis for a Grothendieck topology: decompositions are stable under pullback and can be refined by further decompositions. The sheaves for this topology are precisely the presheaves that send finite coproducts to products, including the empty coproduct. See Section 7.10 of the Stacks Project for the general construction of sheafification.
+]#cite(<stacksProjectSheafification>)
+
+Our completion now takes the form
+
+$
+  bbox(cal(C) ->^(y) PSh (cal(C)) ->^(a) Sh (cal(C), J))
+$
+
+where $a$ denotes sheafification. Let us write $cal(E) = Sh (cal(C), J)$ for the resulting category and $I = a compose y$ for the embedding.
+
+Why does this construction work? A representable presheaf $y (B)$ is already a sheaf, because functions defined on the pieces of a coproduct determine a unique function on the entire coproduct. Consequently, the original types retain their identities as representable sheaves, and the embedding remains fully faithful. Products and exponentials are also preserved.#footnote[
+  *Preservation of exponentials.* The Yoneda embedding preserves products. Moreover, the exponential of two representable presheaves is again representable, since \
+  $(y (B)^(y (A))) (X) &cong op("Nat") (y (X) times y (A), y (B)) \
+    &cong cal(C) (X times A, B) \
+    &cong cal(C) (X, B^A).$ \
+  Representable presheaves are sheaves for our topology, so this exponential also has the required universal property in the sheaf category.
+]
+
+The preservation of sums can now be understood directly from the sheaf condition. Given any sheaf $H$, a finite coproduct decomposition of $A + B$ gives us $H (A + B) cong H (A) times H (B)$. By the Yoneda lemma, this means that
+
+$
+  cal(E) (I (A + B), H) &cong H (A + B) \
+  &cong H (A) times H (B) \
+  &cong cal(E) (I (A), H) times cal(E) (I (B), H).
+$
+
+This is precisely the universal property of a coproduct. Hence $I (A + B) cong I (A) + I (B)$, as desired. The empty coproduct decomposition gives the corresponding result for the empty type.
+
+What makes this construction appealing is that the technical correction to the Yoneda embedding reflects a very concrete property of ordinary programs: a function returning a sum type may select its constructor differently for different inputs. Sheafification restores this freedom by allowing choices to be made locally and then assembled into a global description.
+
+The resulting category $cal(E)$ is again bicartesian closed, and it admits all small limits and colimits. We have enlarged the algebra of types without changing the meaning of its original operations. Expressions such as $1 + 1 + 1 + dots.c$ and $1 + A + A^2 + dots.c$ now describe actual objects in the completed category.
+
+In fact, if we begin with the category of finite sets, this construction recovers the category of all sets.#footnote[
+  *Completing finite sets.* Take $cal(C)$ to be a small skeleton of $bold("FinSet")$. Every finite set is a finite coproduct of singletons, so a sheaf $H$ is determined by the set $H (1)$. In particular, $H (n) cong H (1)^n$, with restriction maps given by precomposition. Thus the completion is equivalent to $bold("Set")$.
+] Thus, our most familiar model of types can itself be understood as the result of completing a finite algebra of types.
 
 == Finite Construction and Initial Algebras
 
-Return to the list expression
-$
-  F(X)=bold(1)+A times X.
-$
-It acts on a function $h: X -> Y$ by retaining the constructor and element of $A$, and applying $h$ to the recursive argument. This makes $F$ a *functor*: the same expression acts consistently on both types and functions.
+Now that infinite sums are available, let us return to the recursive definition of a list. We have obtained the expression
 
-Starting with the empty type and repeatedly applying $F$ gives
 $
-  D_0=bold(0), quad D_(n+1)=F(D_n).
+  List (A) cong sum_(n = 0)^infinity A^n.
 $
-The first stages are
-$
-  bold(0) -> bold(1) -> bold(1)+A -> bold(1)+A+A^2 -> dots.c.
-$
-Products distribute over sums in a BiCCC, so
-$
-  D_n cong P_n:=sum_(0 <= k < n) A^k.
-$
-We take $P_0=bold(0)$. The stage $D_n$ contains exactly the lists of length less than $n$, and its map to $D_(n+1)$ keeps each existing list with the same length and elements.
 
-Their *colimit* collects all stages, identifying each list with its unchanged copy in later stages:
-$
-  M:=colim_n F^n (bold(0))
-  cong sum_(n=0)^infinity A^n.
-$
-The notation $F^n$ means $n$ successive applications of $F$. The colimit also specifies how to define functions from $M$: functions on the stages that agree on each shared list determine exactly one function on $M$.
+There is a particularly natural way to arrive at this infinite sum directly from the recursive definition, without using the machinery of formal power series. Suppose we begin with no lists at all. Applying the constructors once allows us to obtain the empty list, but nothing else. Applying them again allows us to prepend an element to the empty list, obtaining lists of length one. Repeating this process gives us lists of successively greater lengths. Each stage contains all the values constructed at earlier stages, together with those that have just become possible.
 
-This explains finite construction, but we can say more about recursion. An *$F$-algebra* is a type $B$ equipped with a function $b: F(B) -> B$. For lists it specifies a value for `Nil` and an operation that combines an element of $A$ with an already interpreted tail. The constructor function $alpha: F(M) -> M$ makes $M$ an algebra too. A function $h: M -> B$ respects these interpretations when
-$
-  h compose alpha=b compose F(h).
-$
-It first interprets a constructed list or, equivalently, interprets its tail and then applies the target operation.
+Writing $F (X) = 1 + A times X$, this process is described by the chain
 
-The algebra $(M,alpha)$ is *initial* if every target algebra admits exactly one such function. We write $M=mu F$. For finite lists this function is the familiar fold:
+$
+  0 & arrow.r.long F (0) \
+  & arrow.r.long F^2 (0) \
+  & arrow.r.long F^3 (0) \
+  & arrow.r.long dots.c,
+$
+
+or, expanding its terms,
+
+$
+  0 arrow.r.long 1 arrow.r.long 1 + A arrow.r.long 1 + A + A^2 arrow.r.long dots.c.
+$
+
+The maps in this chain preserve the values that have already been constructed. Formally, the first map is the unique map $0 -> F (0)$, and each subsequent map is obtained by applying $F$ to the preceding one. This is possible because $F$ describes not only an operation on types but also an operation on functions: given $h : X -> Y$, it acts as the identity on the empty branch and applies $h$ to the recursive component of the non-empty branch. Such an operation is called a _functor_.
+
+Let $D_n = F^n (0)$. Expanding the recursive expression shows that
+
+$
+  D_n cong sum_(k < n) A^k.
+$
+
+Every finite list appears at some stage, and each list appears unchanged at all subsequent stages. Collecting these stages while identifying their shared values gives us the infinite sum we were looking for:
+
+$
+  M = colim_n F^n (0) cong sum_(n = 0)^infinity A^n.
+$
+
+This construction is called a _colimit_. Its significance extends beyond assembling an infinite collection of values. A function out of a colimit is determined by functions out of its individual stages, provided those functions agree on everything shared between the stages. In our example, a function on all finite lists is determined by compatible functions on lists of bounded lengths.
+
+This observation gives us a categorical explanation of one of the most familiar techniques in functional programming: structural recursion. Consider the function `foldList`:
 
 ```haskell
 foldList :: b -> (a -> b -> b) -> List a -> b
 foldList z step Nil = z
-foldList z step (Cons x xs) = step x (foldList z step xs)
+foldList z step (Cons x xs) =
+  step x (foldList z step xs)
 ```
 
-The arguments `z` and `step` specify the target algebra. The constructor equations determine the result on every finite list, by induction on its length. Choosing a step that adds one computes length; choosing `z = 0` and `step = (+)` computes the sum of an integer list.
+To define a function on finite lists, we provide an interpretation of the empty constructor and a way to interpret the non-empty constructor, assuming that its tail has already been interpreted. These two pieces of information are exactly what is needed to define a function $b : F (B) -> B$.
 
-Initiality is what selects finite construction from the equation $X cong F(X)$. For example, both the natural numbers and the natural numbers with an extra value $infinity$ can satisfy $X cong bold(1)+X$, with successor fixing $infinity$ in the latter. But no constructor-respecting function to the ordinary natural numbers can interpret that extra value: it would require $h(infinity)=h(infinity)+1$.
+More generally, an object $B$ equipped with a morphism $b : F (B) -> B$ is called an $F$_-algebra_. The constructor function $alpha : F (M) -> M$ equips our list type with such an algebra. A function $h : M -> B$ respects the algebraic structures when
 
-The same construction works for finite polynomial type expressions, including $bold(1)+A times X^2$ for binary trees. In our completion these functors preserve the colimits of the increasing chains in question, which gives the standard initial-algebra formula
 $
-  mu F cong colim_n F^n (bold(0)).
+  h compose alpha = b compose F (h).
 $
-For trees the stages bound height, rather than node count: each iteration permits one further level of nodes. Every finite tree appears at a finite stage. Setting $A=bold(1)$ in the list construction gives the natural number type.
 
-We can now justify the earlier tree series structurally. Let $sans("Shape")_n$ be the finite set of ordered binary-tree shapes with exactly $n$ non-empty nodes. Traverse each tree in preorder: visit the root, then the left subtree, then the right subtree. Erasing its labels gives a shape, and recording the labels in that order gives an element of $A^n$. Conversely, the shape and that ordered tuple uniquely reconstruct the labeled tree. These operations are inverse, so
+The equation says that constructing a list and then interpreting it gives the same result as interpreting its recursive component first and subsequently applying the corresponding operation of the target algebra. In programming terms, this is precisely the defining equation of a fold.
+
+Why does every algebra $b : F (B) -> B$ determine a unique such function? We can interpret the construction stages one at a time. At stage zero, there is nothing to interpret, so we take the unique function $h_0 : 0 -> B$. At the next stage, we interpret the recursive components using the previous function and then apply $b$, giving $h_(n + 1) = b compose F (h_n)$. These functions agree on all the values shared between stages. The universal property of the colimit therefore assembles them into a unique function $h : M -> B$, whose behavior on every finite constructor expression is completely determined.
+
+An $F$-algebra possessing this universal property is called an _initial algebra_, denoted by $mu F$. For the polynomial functors we have been considering, it can be constructed through the initial chain:#footnote[
+  *The initial-chain construction.* The formula $mu F cong colim_n F^n (0)$ holds when $F$ preserves the colimit of its initial chain. Finite polynomial functors in our completed category preserve such colimits: products with fixed objects preserve colimits by Cartesian closure, and finite products of varying objects preserve filtered colimits. For binary trees, the construction stages bound tree height rather than node count. Every finite tree nevertheless appears at some finite stage.
+]
+
 $
-  Tree A cong sum_(n=0)^infinity sans("Shape")_n times A^n.
+  bbox(mu F cong colim_n F^n (0))
 $
-The empty shape is unique. A non-empty shape with $n$ nodes consists of a root, a left shape with $i$ nodes, and a right shape with $n-1-i$ nodes, for a unique $i$. Hence the numbers $B_n=abs(sans("Shape")_n)$ satisfy
-$
-  B_0=1, quad B_n=sum_(i=0)^(n-1) B_i B_(n-1-i).
-$
-Their generating series therefore satisfies $T=1+a T^2$, which determines its coefficients recursively. The series found by Lagrange inversion has precisely these coefficients. This supplies both parts of the argument: the shape-and-label decomposition gives the type isomorphism, and formal algebra computes the number of shapes in each summand.
+
+This explains something that our earlier algebraic calculations left open. A recursive type equation specifies how an object can be decomposed into its constructors, but such a decomposition does not necessarily determine the object uniquely. For instance, both the natural numbers and the natural numbers with an additional element $infinity$ admit a decomposition of the form $X cong 1 + X$, provided that successor maps $infinity$ back to itself in the latter case. Only the ordinary natural numbers, however, support the universal principle of structural recursion described above. The additional element would have to be interpreted in the ordinary natural-number algebra by some $h (infinity)$ satisfying $h (infinity) = 1 + h (infinity)$, which is impossible.
+
+Initiality therefore tells us what it means for a type to consist precisely of the values generated by its constructors. The list type and the binary-tree type arise from this principle, as do the natural numbers. The formal power series describe their finite combinatorial structures; the initial algebra explains the computational significance of those structures.
 
 == Keeping the Remainder
 
-For a real number $a$ with $abs(a)<1$, the geometric series converges to $1/(1-a)$. After its first $n$ terms, the exact identity is
-$
-  1/(1-a)=1+a+dots+a^(n-1)+a^n/(1-a).
-$
-The last term is the *remainder*. Its numerical value tends to zero as $n$ increases, which justifies the infinite sum in analysis. The identity also holds for formal power series, where no numerical convergence is involved.
+Our discussion began with the geometric series
 
-Our type calculation used the finite powers $bold(1),A,A^2,dots$ to describe lists of each finite length. Infinite lists require us to examine what the remainder means for an individual value. Inspecting a list once either finds `Nil` or finds `Cons` with a first element and a tail. Inspecting the tail repeats the same choice. After two inspections, the possibilities are:
-
-- the list ended immediately;
-- it had one element, and then ended;
-- it had two elements, followed by a tail that we have not yet inspected.
-
-The third possibility includes both a two-element list and every longer list with that prefix. It also includes an infinite list with the same first two elements. The observations so far cannot distinguish them.
-
-Writing $W$ for a type with the list unfolding $W cong bold(1)+A times W$, applying this unfolding twice gives
 $
-  W cong bold(1)+A times (bold(1)+A times W)
-  cong bold(1)+A+A^2 times W.
-$
-The remainder $A^2 times W$ records the two elements already found together with their remaining tail. After $n$ inspections, this becomes
-$
-  W cong P_n+A^n times W,
-  quad P_n=sum_(0 <= k < n) A^k.
-$
-The branches of $P_n$ describe lists whose end has already been found. The last branch records $n$ elements and a tail still to be inspected. More generally, for our list expression $F(X)=bold(1)+A times X$,
-$
-  F^n (X) cong P_n+A^n times X.
+  frac(1, 1 - z) = 1 + z + z^2 + dots.c.
 $
 
-A finite list eventually leaves the remainder branch when we find its end. An infinite list stays in that branch at every finite depth. This distinction concerns each particular list: even among finite lists, the whole remainder is never empty at a fixed depth if $A$ has an element, because there are lists longer than any chosen bound.
+There is a small detail in this familiar identity that we have so far overlooked. In elementary mathematics, we usually establish it by examining a finite sum together with its remainder:
 
-For numerical series, convergence lets us discard a remainder whose value tends to zero. Here $A$ is a type, and inspecting more constructors does not make a remaining tail smaller in any numerical sense. To describe infinite lists, we must retain what each finite inspection tells us and require those observations to agree.
+$
+  frac(1, 1 - z) = 1 + z + dots.c + z^(n - 1) + frac(z^n, 1 - z).
+$
+
+When $z$ is a real number satisfying $| z | < 1$, the remainder tends to zero as $n$ tends to infinity. The infinite geometric series is obtained by letting this remainder disappear. In formal power series, a similar phenomenon occurs: the remainder eventually has no effect on any fixed finite collection of coefficients.
+
+What, then, does the remainder represent in the algebra of types?
+
+Let us unfold our list equation twice:
+
+$
+  L &cong 1 + A times L \
+  &cong 1 + A times (1 + A times L) \
+  &cong 1 + A + A^2 times L.
+$
+
+The three summands describe three possible outcomes of examining the first two constructors of a list. Either the list is empty, or it contains one element and then ends, or it contains two elements followed by a tail that we have not yet examined. The last summand, $A^2 times L$, is exactly the type-theoretic counterpart of the remainder of the geometric series.
+
+More generally, after $n$ unfoldings, we obtain
+
+$
+  bbox(L cong underbrace(sum_(k < n) A^k, "completed lists") + underbrace(A^n times L, "unexamined remainder"))
+$
+
+For any particular finite list, sufficiently many unfoldings will eventually reveal its end. Yet there is no uniform finite number of unfoldings after which the remainder disappears for all lists: however far we unfold the equation, there may always be a longer list. Unlike the numerical remainder of a convergent geometric series, a remainder in the algebra of types has no reason to become small in terms of its number of inhabitants.
+
+More interestingly, Haskell allows us to define lists for which the remainder never disappears.#footnote[
+  *Infinite lists in Haskell.* Lazy evaluation allows finite observations of an infinite list to be computed without evaluating its entire structure. The set-theoretic lists discussed here have defined elements and observable constructors; partial Haskell values are usually studied using domain-theoretic models.
+]
+
+```haskell
+countFrom :: Integer -> List Integer
+countFrom n = Cons n (countFrom (n + 1))
+```
+
+Starting from $7$, this definition produces the sequence $7, 8, 9, dots$. No finite number of unfoldings reveals a `Nil`. Nevertheless, each individual unfolding provides meaningful information: the first reveals $7$, the second reveals $8$, and so on. The program describes a list whose construction can never be completed in finitely many steps, but whose elements can be obtained one at a time.
+
+The remainder has acquired a new significance. Instead of being something we wish to eliminate, it describes the portion of a recursive object about which we have not yet obtained information. For an infinite list, this portion persists at every finite stage. The completed summands of the geometric series, which were sufficient to describe all finite lists, can no longer account for all the values of our recursive type.
+
+Perhaps we can understand such values by keeping track of their successive remainders rather than attempting to eliminate them.
 
 == A Limit of Finite Observations
 
-A formal power series gives a familiar example of determining infinite data from finite information. For instance, the successive truncations of $1+2a+3a^2+dots$ are
-$
-  1, quad 1+2a, quad 1+2a+3a^2, quad dots.c.
-$
-Each truncation supplies one more coefficient. Discarding its new highest-degree term recovers the previous truncation. Conversely, any family of truncations that agrees in this way specifies exactly one coefficient at each degree, and hence one formal series.
+Formal power series already offer us an example of how an infinite mathematical object can be understood through finite information. Consider the series $1 + 2 z + 3 z^2 + dots.c$. We can examine its coefficients through successive truncations:
 
-We can describe a list by observations of increasing depth in the same way. An observation records the elements inspected so far and whether an end has been found. Write *open* for a prefix whose tail has not been inspected, and *ended* for a complete list whose end has been confirmed. For the finite list $[7,9]$, the observations at depths $0,1,2,3,dots$ are
 $
-  "open"(), quad "open"(7), quad "open"(7,9),
-  quad "ended"(7,9), quad dots.c.
-$
-Depth $2$ has found two elements but has not examined their tail; depth $3$ discovers that this tail is empty. Every later observation records that same completed list. For the infinite sequence $7,9,11,dots$, the observations instead remain open:
-$
-  "open"(), quad "open"(7), quad "open"(7,9),
-  quad "open"(7,9,11), quad dots.c.
+  1, wide 1 + 2 z, wide 1 + 2 z + 3 z^2, wide dots
 $
 
-At depth $n$, an observation either describes an ended list of length less than $n$, or gives exactly $n$ elements with the tail unexamined. Its type is therefore
-$
-  Q_n:=P_n+A^n cong F^n (bold(1)).
-$
-This follows from the remainder expression by replacing $X$ with $bold(1)$: there is just one marker for an unexamined tail, with no information about its contents. In particular, $Q_0=bold(1)$ records nothing, and $Q_1=bold(1)+A$ records either a confirmed empty list or one element with an unexamined tail. Although $Q_n$ has the same sum expression as the construction stage $D_(n+1)$, its last branch records a prefix rather than a confirmed complete list.
+Each truncation tells us a little more about the series. Given a more detailed truncation, we can recover every less detailed one simply by discarding coefficients. Conversely, a collection of truncations that agree with one another specifies a unique formal power series: each coefficient is eventually revealed and remains unchanged thereafter.
 
-A deeper observation must agree with every shallower one. We compare them by discarding the last inspection. Already confirmed ends remain confirmed whenever they were visible at the shallower depth. But discarding the third inspection of $[7,9]$ loses its termination information:
-$
-  "ended"(7,9) -> "open"(7,9).
-$
-Discarding the second inspection also loses the second element:
-$
-  "open"(7,9) -> "open"(7).
-$
-These truncations define maps
-$
-  Q_0 <-^(q_0) Q_1 <-^(q_1) Q_2 <-^(q_2) dots.c.
-$
-Formally, $q_0$ is the unique map to $bold(1)$, and $q_(n+1)=F(q_n)$. A family $(x_n)_n$ of observations is *compatible* if truncating each observation gives its predecessor:
-$
-  x_n in Q_n,
-  quad q_n (x_(n+1))=x_n
-  quad "for every" n.
-$
+For lists, we can adopt a similar approach. Rather than asking which lists can be constructed within a given number of constructor applications, let us ask what can be learned about a list by examining a given number of constructors.
 
-We now define a new object $T$ containing all compatible families. This need not recover the earlier $W$: finite lists already satisfy $W cong bold(1)+A times W$, but contain no infinite lists. The unfolding of any such $W$ gives observations and hence a map into $T$; the unfolding equation alone does not make that map an isomorphism.
-
-In sets, each compatible family specifies a whole finite or infinite list. If some observation confirms an end, all later observations describe that same finite list. If no observation confirms an end, its prefixes supply one element at every natural-number position, giving an infinite sequence. Conversely, every finite or infinite list gives one such family. Thus the complete value is determined by all its mutually consistent finite observations.
-
-This construction is called an *inverse limit*. In sets, it is the subset of the product consisting of compatible families:
-$
-  T:=lim_n Q_n
-  =\{(x_n)_n in prod_n Q_n quad "|" quad q_n (x_(n+1))=x_n " for all " n\}.
-$
-The formal-series example has exactly this form. Over a coefficient ring $R$, the quotient $R[a]/lr((a^n))$ records the coefficients of degree less than $n$, and the truncation maps discard further coefficients. Consequently,
-$
-  R[[a]] cong lim_(n >= 1) R[a]/lr((a^n)).
-$
-The ring operations on these compatible families are computed coordinate by coordinate.
-
-The categorical definition of a limit captures this same determination by observations: a compatible family of maps into the stages determines exactly one map into their limit. For our list observations, the concrete description in sets is
-$
-  T cong A^*+A^NN,
-  quad A^*:=sum_(n in NN) A^n,
-  quad A^NN:=prod_(n in NN) A.
-$
-Here $A^*$ is the set of finite lists, with each length recorded by a separate sum branch. The countable product $A^NN$ is the set of infinite sequences $(a_0,a_1,a_2,dots)$, equivalently functions from the natural numbers to $A$.
-
-The infinite part is not an additional term in the original formal power series, whose degrees are all finite. It arises from retaining the remainder at every depth and allowing a compatible family whose end is never confirmed.
-
-== Final Coalgebras and Infinite Lists
-
-There is a familiar programming way to specify an infinite list without writing all of its elements:
-
-```haskell
-countFrom :: Integer -> [Integer]
-countFrom n = n : countFrom (n + 1)
-```
-
-For any starting number, this rule determines the next element and how to continue. Lazy evaluation allows us to request a finite prefix: `countFrom 7` gives $7,8,9,dots$, and producing its first three elements requires only three applications of the rule.
-
-A similar rule can produce a finite list. Starting from a natural number $k$, report an end if $k=0$; otherwise return $k$ and continue from $k-1$. Starting from $3$ produces $[3,2,1]$. Both examples work by making one decision at a time: either end, or supply an element together with the information needed for the next decision. We call that information the *state*; in these examples it is the current number.
-
-For an arbitrary state type `s`, this rule has Haskell type `s -> Maybe (a, s)`. Its two results are `Nothing` for termination and `Just (x, s')` for an element and the next state. We can use the same unfolding function for every such rule:
-
-```haskell
-unfoldList :: (s -> Maybe (a, s)) -> s -> [a]
-unfoldList next s =
-  case next s of
-    Nothing -> []
-    Just (x, s') -> x : unfoldList next s'
-```
-
-For example, choosing `next n = Just (n, n + 1)` gives the behavior of `countFrom`. If each call to `next` finishes after finitely many computation steps, so does each requested finite prefix. This is *productivity*: it permits observing an infinite list without computing all of it at once. Partially defined Haskell values remain outside our model.
-
-A one-step rule determines a unique whole list because repeating it fixes every finite observation, and stopping an observation early gives exactly the observation at a shallower depth. These observations are compatible, so the limit just constructed supplies a unique value of $T$. The value is finite if the rule eventually reports an end, and infinite if it continues at every step.
-
-Compare this with the earlier `foldList`. A fold takes an existing finite list and interprets its constructors: `z` gives the result for `Nil`, and `step` combines the first element with the result already obtained for the tail. An unfold starts with a state and chooses the next constructor: either end the list, or give an element and a next state. Thus a fold turns constructed data into a result, while an unfold turns a rule and a starting state into observable data. Folds on finite lists are determined by induction on length; unfoldings are determined by their observations at every finite depth.
-
-We can now make this property precise. The one-step rule is a function
-$
-  c: S -> bold(1)+A times S=F(S).
-$
-A type $S$ equipped with such a function is called an *$F$-coalgebra*. The list type $T$ also has a one-step observation function
-$
-  sans("out"): T -> bold(1)+A times T.
-$
-It reports termination for the empty list; otherwise it returns the first element and the remaining finite or infinite list. Reattaching the element, or forming the empty list, reverses this observation, so $sans("out")$ is an isomorphism.
-
-The unfolding function $h: S -> T$ must preserve the rule's next decision. For each state $s$, if $c(s)$ reports termination, $h(s)$ must be the empty list. If $c(s)$ gives $(a,s')$, then $h(s)$ must have first element $a$ and tail $h(s')$. These requirements are expressed by
-$
-  sans("out") compose h=F(h) compose c.
-$
-There is exactly one such $h$ for every coalgebra $(S,c)$. This is the defining property of a *final coalgebra*, and we write $T=nu F$. The term *final* refers to the direction of these functions: every coalgebra has a unique observation-preserving map into this one.
-
-For comparison, the initial algebra $M=mu F$ has constructors $alpha: F(M) -> M$. An algebra $b: F(B) -> B$ specifies how to interpret those constructors, and initiality gives a unique function $f: M -> B$ carrying out that interpretation. The two properties can be set side by side:
+Consider the finite list $[7, 9]$. Before examining anything, we know nothing about its contents. After examining its first constructor, we know that its first element is $7$, but its tail remains unknown. The second observation reveals $9$, and the third confirms that the list ends there. Compare this with the observations of the infinite sequence $7, 9, 11, dots$:
 
 #table(
   columns: (auto, 1fr, 1fr),
-  align: (left, left, left),
   inset: 0.5em,
-  table.header([], [*Initial algebra*], [*Final coalgebra*]),
-  [One-step rule], [$b: F(B) -> B$], [$c: S -> F(S)$],
-  [List values in sets], [$M=A^*$], [$T=A^*+A^NN$],
-  [Unique function], [$f: M -> B$ (fold)], [$h: S -> T$ (unfold)],
-  [Required equation], [$f compose alpha=b compose F(f)$], [$sans("out") compose h=F(h) compose c$],
+  table.header([*Depth*], [*Finite list*], [*Infinite list*]),
+  [0], [$[thin ?]$], [$[thin ?]$],
+  [1], [$[7, thin ?]$], [$[7, thin ?]$],
+  [2], [$[7, 9, thin ?]$], [$[7, 9, thin ?]$],
+  [3], [$[7, 9]$], [$[7, 9, 11, thin ?]$],
+  [4], [$[7, 9]$], [$[7, 9, 11, 13, thin ?]$],
+  [$dots.v$], [$dots.v$], [$dots.v$],
 )
 
-The direction of each rule matches its purpose: an algebra combines an element with an interpreted tail, and a coalgebra exposes an element with a next state. Initiality determines functions from finite constructed lists; finality determines functions into complete finite or infinite behaviors.
+Here the question mark denotes an unexamined tail. Notice that the observation $[7, 9, thin ?]$ is different from the complete list $[7, 9]$. The former tells us that the list contains at least two elements, whereas the latter additionally tells us that there are no more elements. Knowing a prefix and knowing that it constitutes the entire list are different pieces of information.
 
-The limit description verifies finality directly. The rule $c$ gives finite-observation maps $o_n: S -> Q_n$ by
-$
-  o_0=!_S,
-  quad o_(n+1)=F(o_n) compose c,
-$
-where $!_S$ forgets the state by mapping it to $bold(1)$. Their truncations agree, so they determine one map into $T$. Its head and tail follow the rule by construction. Any other map respecting that rule has the same observations at every depth, hence is equal to it.
+We can obtain the type of these observations directly from our finite unfolding of the list functor:
 
-In categorical notation, this gives the final-coalgebra formula
 $
-  nu F cong lim_n F^n (bold(1)).
+  F^n (X) cong sum_(k < n) A^k + A^n times X.
 $
-For the list functor this construction also works in our completion#footnote[
-  The construction requires $F$ to preserve the indicated limit; this holds for $F(X)=bold(1)+A times X$ in our completion. The sequence of observations, with the truncation maps above, is called its _final chain_. See Bart Jacobs, #link("https://www.cs.ru.nl/B.Jacobs/CLG/JacobsCoalgebraIntro.pdf")[_Introduction to Coalgebra: Towards Mathematics of States and Observation_], Sections 1.2 and 4.6.
-]. Its explicit representation in sets is
-$
-  nu X.(bold(1)+A times X) cong A^*+A^NN.
-$
-For $A=bold(1)$, the elements carry no information beyond termination, giving one value for every finite length and one that never ends: $NN+\{infinity\}$. For $A=bold(0)$, there are no elements to return, so only the empty list remains. An infinite list also explains why the earlier length fold cannot always return a natural number: it never reaches the base case.
 
-If a rule always supplies another element, it produces an infinite sequence, also called a *stream*. Such a sequence is determined by its prefixes, with one coordinate for each natural number. Removing the termination branch gives $G(X)=A times X$, and the same construction yields
-$
-  nu G cong lim_n A^n cong prod_(n in NN) A=A^NN.
-$
-Its observation function returns the first coordinate and the remaining sequence. With no termination constructor there are no finite constructed values, so $mu G=bold(0)$.
+The first summands describe lists that have already been observed to end. The final summand describes the case in which we have obtained $n$ elements but have yet to examine the remaining tail. To represent this lack of information, we replace the unknown tail with the singleton type $1$. Its sole inhabitant serves as a marker for an unexamined tail. Thus, the type of observations of depth $n$ is
 
-Both forms of recursion use $F^n (X) cong P_n+A^n times X$. Taking $X=bold(0)$ retains the completed finite lists, and collecting the increasing construction stages gives the initial algebra. Taking $X=bold(1)$ records finite observations with an unexamined tail, and requiring those observations to agree gives the final coalgebra. The latter includes lists that have an end and sequences whose every finite prefix can be observed without ever reaching one.
+$
+  Q_n = F^n (1) cong sum_(k < n) A^k + A^n.
+$
+
+There is a remarkable similarity between this expression and the construction stages from which we obtained the initial algebra. In fact, $Q_n cong D_(n + 1)$. Both are described by the very same sum of powers of $A$, yet they have different interpretations. In $D_(n + 1)$, the last summand represents complete lists of length $n$; in $Q_n$, it represents observations of lists that contain at least $n$ elements.
+
+The distinction becomes especially apparent when we examine the maps connecting successive stages. During finite construction, we move from a smaller collection of values to a larger one, preserving everything that has already been constructed. During observation, we move in the opposite direction: a more detailed observation can be turned into a less detailed one by forgetting the information obtained in the last step.
+
+We therefore obtain two chains with essentially the same objects but opposite directions of information flow:
+
+$
+  "Construction:" & 1 & arrow.r.long & 1 + A & arrow.r.long & 1 + A + A^2 & arrow.r.long & dots.c \
+  "Observation:" & 1 & arrow.l.long & 1 + A & arrow.l.long & 1 + A + A^2 & arrow.l.long & dots.c
+$
+
+What differs between these chains is not simply the amount of information present at each stage, but the meaning of moving from one stage to another.
+
+A sequence of observations represents a single list only when its members agree. For instance, an observation revealing a first element of $7$ cannot be followed by a more detailed observation whose first element is $9$. Writing $q_n : Q_(n + 1) -> Q_n$ for the map that forgets the last observation, a compatible family must satisfy $q_n (x_(n + 1)) = x_n$ at every depth.
+
+The completed object consists of all such compatible families. In the category of sets, it is given by
+
+$
+  T &= lim_n Q_n \
+  &= lr(\{ (x_n)_(n in NN) in prod_(n in NN) Q_n mid(|) q_n(x_(n+1)) = x_n \}).
+$
+
+This construction is called an _inverse limit_. It captures the same principle we encountered with formal power series: an infinite object can be determined by a collection of finite approximations, provided those approximations are mutually compatible. Indeed, the ring of formal power series over a coefficient ring $R$ is itself an inverse limit:#footnote[
+  *Formal completion.* The inverse-limit representation of $R [[z]]$ is an instance of adic completion. More generally, the completion of a ring $R$ with respect to an ideal $I$ is given by \
+  $hat(R)_I = lim_n R slash I^n.$ \
+  In our example, the ideal is generated by the formal variable $z$ in the polynomial ring $R [z]$.
+]
+
+$
+  R [[z]] cong lim_n R [z] slash (z^n).
+$
+
+What kinds of lists arise from our inverse limit? A compatible family of observations either eventually confirms the end of a list, in which case every subsequent observation describes the same finite list, or it continues to reveal new elements indefinitely. In the latter case, the observations determine one element of $A$ at every natural-number position, giving us an infinite sequence. Conversely, every finite or infinite list determines such a compatible family. Hence, in the category of sets,
+
+$
+  bbox(T cong underbrace(sum_(n in NN) A^n, "finite lists") + underbrace(prod_(n in NN) A, "infinite lists"))
+$
+
+Writing $A^*$ for the set of finite lists and $A^NN$ for the set of infinite sequences, we can express this more compactly as $T cong A^* + A^NN$.
+
+There is a pleasing interpretation of this result in terms of completion. Every infinite list can be approximated arbitrarily closely by finite lists: we simply take successively longer prefixes. The inverse limit adds precisely the infinite values suggested by these increasingly detailed observations. In fact, if we equip finite lists with a distance determined by how much of their initial structure they share, the type $A^* + A^NN$ is their metric completion.#footnote[
+  *Metric completion of lists.* Let $o_n (x)$ denote the observation of a list $x$ at depth $n$. For distinct lists $x$ and $y$, define \
+  $d (x, y) = 2^(- k),$ \
+  where $k$ is the greatest depth at which $o_k (x) = o_k (y)$, and let $d (x, x) = 0$. This defines an ultrametric. Finite lists are dense in the space of finite and infinite lists, and every Cauchy sequence determines a compatible family of observations, making the latter space complete. Adámek discusses broader connections between initial algebras, final coalgebras, and completion.
+]#cite(<adamekTerminalCoalgebras2019>)
+
+The infinite product in our expression is not another term of the original geometric series. All the terms of a formal power series have finite degrees. Rather, infinite lists emerge from a different way of passing from finite information to an infinite mathematical object.
+
+== Final Coalgebras and Infinite Lists
+
+We have seen that an infinite list can be understood through its finite observations. In functional programming, there is a particularly natural way of describing these observations: instead of constructing the list directly, we provide a rule that tells us how to obtain its next element.
+
+The earlier function `countFrom`, for instance, needs only a current integer to determine both the next element and the state from which the following element will be produced. We can generalize this pattern to a rule that either reports that the list has ended or supplies an element together with a new state. Such a rule has type `s -> Maybe (a, s)`, and it can be turned into a list by the following function:
+
+```haskell
+unfoldList :: (s -> Maybe (a, s)) -> s -> List a
+unfoldList next s =
+  case next s of
+    Nothing      -> Nil
+    Just (x, s') -> Cons x (unfoldList next s')
+```
+
+We recover `countFrom` by choosing `next n = Just (n, n + 1)`. Alternatively, a rule that counts down from a natural number and returns `Nothing` upon reaching zero produces a finite list. The same function describes both kinds of data because each invocation of `next` is responsible for only one step of the observation. To obtain the first $n$ constructors, we need to carry out at most $n$ such steps, regardless of whether the list eventually ends. This is the computational idea behind _productivity_.
+
+Compare `unfoldList` with our earlier `foldList`. A fold tells us how to interpret each constructor once its recursive components have already been interpreted. An unfold tells us how to produce the next constructor together with the states from which its recursive components can subsequently be obtained. In categorical notation, the distinction is strikingly simple:
+
+$
+  "Fold:" & F (B) arrow.r.long B, \
+  "Unfold:" & S arrow.r.long F (S).
+$
+
+The arrows point in opposite directions.
+
+An object $S$ equipped with a morphism $c : S -> F (S)$ is called an $F$_-coalgebra_. For the list functor $F (X) = 1 + A times X$, the morphism $c$ describes exactly the kind of one-step rule accepted by `unfoldList`. Starting from a state $s$, it tells us whether the observation ends or yields an element and a successor state.
+
+Our type $T = A^* + A^NN$ also possesses such a structure. The function
+
+$
+  op("out") : T arrow.r.long F (T)
+$
+
+examines the first constructor of a list, returning either an indication of termination or its first element and remaining tail. Any rule $c : S -> F (S)$ determines a function $h : S -> T$ that turns each state into the list it describes. This function respects the coalgebraic structures when
+
+$
+  op("out") compose h = F (h) compose c.
+$
+
+The equation says that unfolding a state and examining the resulting list is equivalent to examining the state directly and unfolding the successor state.
+
+The existence and uniqueness of this function follow from our construction of $T$ as an inverse limit. Every coalgebra determines observations of finite depth: the observation of depth zero tells us nothing, and each successive observation applies the coalgebraic rule once more. These observations are automatically compatible, because forgetting the last step recovers the preceding observation. They therefore determine a unique map into the inverse limit. Any other map satisfying the coalgebra equation must produce the same observation at every depth, and hence must describe exactly the same list.
+
+A coalgebra possessing this universal property is called a _final coalgebra_, denoted by $nu F$. For our list functor, it is constructed from the final chain:#footnote[
+  *The final-chain construction.* The formula $nu F cong lim_n F^n (1)$ holds when $F$ preserves the limit of its final chain. For the list functor in our completed category, this follows from the preservation of non-empty connected limits by both $A times -$ and $1 + -$. For the latter, extensivity ensures that a compatible cone has a consistent decomposition into the two sum branches. See Jacobs for an introduction to coalgebra and polynomial functors.
+]#cite(<jacobsIntroductionCoalgebra2016>)
+
+$
+  bbox(nu F cong lim_n F^n (1))
+$
+
+We can now place the two interpretations of recursion side by side.
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  inset: 0.5em,
+  table.header([], [*Initial algebra*], [*Final coalgebra*]),
+  [Fundamental operation], [Construction], [Observation],
+  [One-step rule], [$F (B) -> B$], [$S -> F (S)$],
+  [Starting object], [$0$], [$1$],
+  [Chain], [$0 -> F (0) -> dots.c$], [$1 <- F (1) <- dots.c$],
+  [Universal construction], [Colimit], [Limit],
+  [List values in sets], [$A^*$], [$A^* + A^NN$],
+  [Programming operation], [Fold], [Unfold],
+)
+
+We can obtain other familiar types by making small changes to the functor. Taking $A = 1$, the final coalgebra of $F (X) = 1 + X$ consists of the ordinary natural numbers together with an additional value $infinity$, representing an observation that never terminates:
+
+$
+  mu X. (1 + X) cong NN, wide nu X. (1 + X) cong NN + \{ infinity \}.
+$
+
+If we remove the termination constructor altogether, we obtain the functor $G (X) = A times X$. Its initial algebra is the empty type, since there is no way to complete a finite construction. Its final coalgebra, on the other hand, is the type of streams:
+
+$
+  mu G cong 0, wide nu G cong A^NN.
+$
+
+The difference between the two interpretations is already present in their starting objects. In the initial chain, we begin with $0$, which represents the absence of any constructed value. In the final chain, we begin with $1$, which represents the absence of any distinguishing information about a value. One admits nothing; the other distinguishes nothing. Applying the same functor repeatedly to these two starting points gives rise to two fundamentally different kinds of infinite constructions.
+
+We began this article by taking the algebra in _algebraic data types_ quite literally. A geometric series gave us a representation of lists; a quadratic equation led us to the Catalan numbers. In pursuing these calculations, we discovered the need for a richer algebra of types, one in which infinitely many finite constructions can be assembled into a single object, and compatible finite observations can determine an infinite one.
+
+Perhaps the most interesting thing is that all of this mathematics was concealed in the remarkably modest expression $1 + A times X$. Read as an algebraic expression, it describes the combinatorial structure of lists. Read as a functor, it describes how that structure can be constructed and observed. And depending on how we pass from its finite unfoldings to an infinite object, we obtain either a collection of all finite sequences or a space that also contains every infinite sequence.
+
+The few symbols of a recursive type declaration can carry a surprising amount of mathematics.
+
+#bibliography("references.bib")
