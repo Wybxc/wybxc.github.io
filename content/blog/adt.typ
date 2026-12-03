@@ -3,7 +3,6 @@
 #show: post.with(
   title: "Recursive Algebraic Data Types are Interesting",
   pubDate: datetime(year: 2026, month: 9, day: 30),
-  draft: true,
 )
 
 #let cong = math.class("relation", "≅")
@@ -17,7 +16,9 @@
 
 = Recursive Algebraic Data Types are Interesting
 
-#aside(is-note: true)[_Note_: This article originated from some supplementary materials I prepared while serving as a teaching assistant for Introduction to Computing (Honor Class on Functional Programming). As the discussion gradually wandered beyond the scope of the course, I decided to turn it into an independent article.]
+#aside(
+  is-note: true,
+)[_Note_: This article originated from some supplementary materials I prepared while serving as a teaching assistant for Introduction to Computing (Honor Class on Functional Programming). As the discussion gradually wandered beyond the scope of the course, I decided to turn it into an independent article.]
 
 One of my favorite things about algebraic data types#footnote[
   See #link("../parametricity/#loc-4")[my previous article on parametricity].
@@ -53,7 +54,7 @@ $
   L = frac(1, 1 - z) = 1 + z + z^2 + z^3 + dots.c.
 $
 
-Here we interpret the expression as a _formal power series_: an infinite sequence of coefficients indexed by nonnegative powers of a formal variable. Addition combines coefficients of equal degrees, while multiplication collects products of coefficients whose degrees add up to the desired degree. These operations allow us to manipulate infinite series algebraically without assigning a numerical value to $z$.#cite(<wilfGeneratingfunctionology2006>) In particular, multiplying the above series by $1 - z$ gives $1$, regardless of any considerations of numerical convergence.
+Here we interpret the expression as a _formal power series_: an infinite sequence of coefficients indexed by nonnegative powers of a formal variable. Addition combines coefficients of equal degrees, while multiplication collects products of coefficients whose degrees add up to the desired degree. These operations allow us to manipulate infinite series algebraically without assigning a numerical value to $z$. In particular, multiplying the above series by $1 - z$ gives $1$, regardless of any considerations of numerical convergence.
 
 The interesting feature of this expansion is that it involves only sums and products, precisely the operations that we already understand in the algebra of types. More importantly, it no longer refers to $L$ itself. Interpreting its individual terms as types suggests the following representation:
 
@@ -107,11 +108,13 @@ $
   c_0 = 1, wide c_n = sum_(i = 0)^(n - 1) c_i c_(n - 1 - i) quad (n >= 1).
 $
 
-But this is precisely the recurrence obtained by comparing the coefficients of the formal equation $T = 1 + z T^2$. The algebraic equation for the type and the generating-function equation for its shapes agree because they describe the same decomposition: a choice between an empty tree and a combination of a root with two subtrees. A formal power series whose coefficients count combinatorial objects in this way is called an _ordinary generating function_.#footnote[
-  The term “ordinary” distinguishes these generating functions from exponential generating functions, whose coefficients are additionally divided by factorials. Our calculations can be carried out over the rational numbers.
+But this is precisely the recurrence obtained by comparing the coefficients of the formal equation $T = 1 + z T^2$. The algebraic equation for the type and the generating-function equation for its shapes agree because they describe the same decomposition: a choice between an empty tree and a combination of a root with two subtrees. A formal power series whose coefficients count combinatorial objects in this way is called an _ordinary generating function_.
+#footnote[
+  The term “ordinary” distinguishes these generating functions from exponential generating functions, whose coefficients are additionally divided by factorials.
+  //  Our calculations can be carried out over the rational numbers.
 ]
 
-We could now solve the quadratic equation and expand the resulting square root. There is, however, a more systematic technique for extracting coefficients from recursively defined power series: the _Lagrange inversion formula_.#cite(<wilfGeneratingfunctionology2006>, form: "full", supplement: [§5.1]) Suppose $U (z) = z phi (U (z))$, where $U$ has zero constant coefficient and $phi (0) != 0$. Then, for $n >= 1$,
+We could now solve the quadratic equation and expand the resulting square root. There is, however, a more systematic technique for extracting coefficients from recursively defined power series: the _Lagrange inversion formula_. Suppose $U (z) = z phi (U (z))$, where $U$ has zero constant coefficient and $phi (0) != 0$. Then, for $n >= 1$,
 
 $
   [z^n] U (z) = frac(1, n) [t^(n - 1)] phi (t)^n,
@@ -122,16 +125,16 @@ where $[z^n] U (z)$ denotes the coefficient of $z^n$ in $U (z)$. The formula is 
 Setting $U = T - 1$ transforms our tree equation into $U = z (1 + U)^2$. Applying Lagrange inversion with $phi (t) = (1 + t)^2$, we obtain
 
 $
-  [z^n] U (z) &= frac(1, n) [t^(n - 1)] (1 + t)^(2 n) \
-  &= frac(1, n) binom(2 n, n - 1) \
-  &= frac(1, n + 1) binom(2 n, n).
+  [z^n] U (z) & = frac(1, n) [t^(n - 1)] (1 + t)^(2 n) \
+              & = frac(1, n) binom(2 n, n - 1) \
+              & = frac(1, n + 1) binom(2 n, n).
 $
 
 Adding back the constant term gives us the complete generating function:
 
 $
-  T &= sum_(n = 0)^infinity frac(1, n + 1) binom(2 n, n) z^n \
-  &= 1 + z + 2 z^2 + 5 z^3 + 14 z^4 + dots.c.
+  T & = sum_(n = 0)^infinity frac(1, n + 1) binom(2 n, n) z^n \
+    & = 1 + z + 2 z^2 + 5 z^3 + 14 z^4 + dots.c.
 $
 
 The numbers that have appeared in our calculation are the famous _Catalan numbers_,
@@ -148,38 +151,44 @@ $
 
 where $n B$ denotes the sum of $n$ copies of the type $B$. The coefficient $5$ in $5 A^3$, for example, accounts for the five possible shapes of an ordered binary tree with three non-empty nodes.
 
-#let tree-shape-description = "Five rooted binary trees: a left-left chain, a left-right chain, a root with two children, a right-left chain, and a right-right chain."
+// #let tree-shape-description = "Five rooted binary trees: a left-left chain, a left-right chain, a root with two children, a right-left chain, and a right-right chain."
 
-#figure(
-  web(invert(render(box(width: 15em, height: 2.6em, {
-    let trees = (
-      ((-1, 1, 0), (-2, 2, 1)),
-      ((-1, 1, 0), (0, 2, 1)),
-      ((-1, 1, 0), (1, 1, 0)),
-      ((1, 1, 0), (0, 2, 1)),
-      ((1, 1, 0), (2, 2, 1)),
-    )
-    for (index, children) in trees.enumerate() {
-      let origin = (3 * index + 1.5) * 1em
-      let nodes = ((origin, 0.3em),) + children.map(((x, depth, _)) => (
-        origin + x * 0.52em,
-        0.3em + depth * 0.95em,
-      ))
-      for (child, (_, _, parent)) in children.enumerate(start: 1) {
-        place(top + left, line(start: nodes.at(parent), end: nodes.at(child), stroke: 0.075em))
-      }
-      for (x, y) in nodes {
-        place(top + left, dx: x - 0.15em, dy: y - 0.15em, circle(radius: 0.15em, fill: black))
-      }
-    }
-  }))), render: body => html.span(role: "img", aria-label: tree-shape-description, body)),
-  caption: [The five ordered binary-tree shapes with three non-empty nodes, corresponding to the term $5 A^3$. Empty children are omitted.],
-  alt: tree-shape-description,
-)
+// #figure(
+//   web(
+//     invert(render(box(width: 15em, height: 2.6em, {
+//       let trees = (
+//         ((-1, 1, 0), (-2, 2, 1)),
+//         ((-1, 1, 0), (0, 2, 1)),
+//         ((-1, 1, 0), (1, 1, 0)),
+//         ((1, 1, 0), (0, 2, 1)),
+//         ((1, 1, 0), (2, 2, 1)),
+//       )
+//       for (index, children) in trees.enumerate() {
+//         let origin = (3 * index + 1.5) * 1em
+//         let nodes = (
+//           ((origin, 0.3em),)
+//             + children.map(((x, depth, _)) => (
+//               origin + x * 0.52em,
+//               0.3em + depth * 0.95em,
+//             ))
+//         )
+//         for (child, (_, _, parent)) in children.enumerate(start: 1) {
+//           place(top + left, line(start: nodes.at(parent), end: nodes.at(child), stroke: 0.075em))
+//         }
+//         for (x, y) in nodes {
+//           place(top + left, dx: x - 0.15em, dy: y - 0.15em, circle(radius: 0.15em, fill: black))
+//         }
+//       }
+//     }))),
+//     render: body => html.span(role: "img", aria-label: tree-shape-description, body),
+//   ),
+//   caption: [The five ordered binary-tree shapes with three non-empty nodes, corresponding to the term $5 A^3$. Empty children are omitted.],
+//   alt: tree-shape-description,
+// )
 
 There was no explicit enumeration of tree shapes in our Haskell declaration, nor was there any mention of binomial coefficients. Nevertheless, the declaration contained enough information to determine them. Addition records alternative constructions, multiplication records independent choices of components, and recursion allows these constructions to be repeated at arbitrarily large scales. Passing to a generating function makes this information accessible to ordinary algebraic manipulation.
 
-An algebraic data type can thus be read as a combinatorial specification. What describes a data structure to a programmer describes a family of combinatorial objects to a mathematician.#cite(<flajoletAnalyticCombinatorics2009>, form: "full", supplement: [Chapter I: Symbolic Methods])
+An algebraic data type can thus be read as a combinatorial specification. What describes a data structure to a programmer describes a family of combinatorial objects to a mathematician.
 
 == Formal Parameters and Completion
 
@@ -197,7 +206,7 @@ $
 
 Unfortunately, subtracting $N$ from both sides leaves us with $0 = 1$. Our algebraic trick, which worked so beautifully for lists and binary trees, seems to fail for the simplest recursive data type of all.
 
-What distinguishes the natural numbers from our previous examples? In both lists and binary trees, every application of a recursive constructor introduces an element of type $A$. The exponent of the corresponding formal variable therefore remembers something about the construction of a value: how many elements have been introduced. Natural numbers carry no such elements, but they possess an equally natural notion of size—the number of times `Succ` has been applied. We can introduce a formal variable to record this quantity, giving each application of `Succ` a weight of $z$. Our equation becomes
+What distinguishes the natural numbers from our previous examples? In both lists and binary trees, every application of a recursive constructor introduces an element of type $A$. The exponent of the corresponding formal variable therefore remembers something about the construction of a value: how many elements have been introduced. Natural numbers carry no such elements, but they possess an equally natural notion of size: the number of times `Succ` has been applied. We can introduce a formal variable to record this quantity, giving each application of `Succ` a weight of $z$. Our equation becomes
 
 $
   N = 1 + z N,
@@ -226,7 +235,7 @@ The algebra of types has a natural formulation in category theory. A category wi
 #table(
   columns: (1fr, 1fr),
   inset: 0.5em,
-  table.header([*Type expression*], [*Categorical interpretation*]),
+  [*Type expression*], [*Categorical interpretation*],
   [$0$], [Initial object],
   [$1$], [Terminal object],
   [$A + B$], [Coproduct],
@@ -248,7 +257,8 @@ $
   PSh (cal(C)) = [cal(C)^(upright("op")), bold("Set")].
 $
 
-A presheaf assigns a set of values $H (X)$ to each object $X$ of $cal(C)$. Given a morphism $f : Y -> X$, it also provides a restriction map $H (f) : H (X) -> H (Y)$, respecting identities and compositions. We can think of $H (X)$ as a collection of values parameterized by $X$, with restriction corresponding to a change of parameters. An ordinary type $A$ gives rise to such a presheaf in a particularly natural way: its values parameterized by $X$ are simply the functions $X -> A$. This interpretation of types as collections of parameterized values is known as the _Yoneda embedding_:#cite(<macLaneCategoriesWorkingMathematician1998>)
+A presheaf assigns a set of values $H (X)$ to each object $X$ of $cal(C)$. Given a morphism $f : Y -> X$, it also provides a restriction map $H (f) : H (X) -> H (Y)$, respecting identities and compositions. We can think of $H (X)$ as a collection of values parameterized by $X$, with restriction corresponding to a change of parameters. An ordinary type $A$ gives rise to such a presheaf in a particularly natural way: its values parameterized by $X$ are simply the functions $X -> A$. This interpretation of types as collections of parameterized values is known as the _Yoneda embedding_:
+// #cite(<macLaneCategoriesWorkingMathematician1998>)
 
 $
   y : cal(C) arrow.r.long PSh (cal(C)), wide y (A) = cal(C) (-, A).
@@ -261,8 +271,8 @@ At first sight, this seems to be precisely the completion we were looking for. T
 To understand why, let us examine the two sides of the desired isomorphism $y (A + B) cong y (A) + y (B)$ at a parameter object $X$:
 
 $
-  y (A + B) (X) &= cal(C) (X, A + B), \
-  (y (A) + y (B)) (X) &= cal(C) (X, A) + cal(C) (X, B).
+        y (A + B) (X) & = cal(C) (X, A + B), \
+  (y (A) + y (B)) (X) & = cal(C) (X, A) + cal(C) (X, B).
 $
 
 A function from $X$ to $A + B$ may choose a different summand for each of its inputs. An element of the second expression, on the other hand, must be either a function from $X$ to $A$ or a function from $X$ to $B$. The choice of summand is made once for the entire parameter object. To see the difference, consider the following ordinary Haskell function:
@@ -277,7 +287,9 @@ The function `choose` cannot be regarded as a choice between a function into the
 
 The difficulty suggests its own solution. Although `choose` does not make a uniform choice over its entire domain, it does make a uniform choice on each of two smaller pieces: the singleton containing `False` and the singleton containing `True`. If we can decompose the parameter object into pieces on which the choice of summand is uniform, we can describe the function separately on those pieces and then assemble the descriptions into a function on the whole object.
 
-This familiar property of sum types is captured by the categorical notion of _extensivity_.#cite(<carboniExtensiveDistributiveCategories1993>) An extensive category has disjoint, pullback-stable coproducts whose decompositions correspond to morphisms into coproducts. In particular, a morphism $f : X -> A + B$ determines a decomposition
+This familiar property of sum types is captured by the categorical notion of _extensivity_.
+// #cite(<carboniExtensiveDistributiveCategories1993>)
+An extensive category has disjoint, pullback-stable coproducts whose decompositions correspond to morphisms into coproducts. In particular, a morphism $f : X -> A + B$ determines a decomposition
 
 $
   X cong X_A + X_B,
@@ -291,7 +303,8 @@ $
   H (X_1 + dots.c + X_n) cong H (X_1) times dots.c times H (X_n).
 $
 
-The empty decomposition also requires $H (0)$ to be a singleton. Sheaves therefore allow us to describe a parameterized value piece by piece, combining those local descriptions into a single global value. Given an arbitrary presheaf, the universal construction that equips it with this gluing property is called _sheafification_.#cite(<stacksProjectSheafification>)
+The empty decomposition also requires $H (0)$ to be a singleton. Sheaves therefore allow us to describe a parameterized value piece by piece, combining those local descriptions into a single global value. Given an arbitrary presheaf, the universal construction that equips it with this gluing property is called _sheafification_.
+// #cite(<stacksProjectSheafification>)
 
 We can now complete our original type algebra through the following construction:
 
@@ -304,9 +317,9 @@ where $a$ denotes sheafification. Let $cal(E) = Sh (cal(C), J)$ and $I = a compo
 The preservation of sums now follows directly from the sheaf condition. Given any sheaf $H$, the Yoneda lemma gives us the first and last isomorphisms in the following calculation:
 
 $
-  cal(E) (I (A + B), H) &cong H (A + B) \
-  &cong H (A) times H (B) \
-  &cong cal(E) (I (A), H) times cal(E) (I (B), H).
+  cal(E) (I (A + B), H) & cong H (A + B) \
+                        & cong H (A) times H (B) \
+                        & cong cal(E) (I (A), H) times cal(E) (I (B), H).
 $
 
 The middle isomorphism is precisely the sheaf condition. Together, these isomorphisms establish the universal property of a coproduct, so $I (A + B) cong I (A) + I (B)$. The empty cover similarly ensures that the empty type is preserved.
@@ -314,14 +327,16 @@ The middle isomorphism is precisely the sheaf condition. Together, these isomorp
 Products and exponentials are preserved as well. The product of two representable presheaves represents the product of their objects. For exponentials, a parameterized function from $y (A)$ to $y (B)$ corresponds to a natural transformation from $y (X) times y (A)$ to $y (B)$. Using the Yoneda lemma and currying in $cal(C)$, we obtain
 
 $
-  (y (B)^(y (A))) (X) &cong op("Nat") (y (X) times y (A), y (B)) \
-  &cong cal(C) (X times A, B) \
-  &cong cal(C) (X, B^A).
+  (y (B)^(y (A))) (X) & cong op("Nat") (y (X) times y (A), y (B)) \
+                      & cong cal(C) (X times A, B) \
+                      & cong cal(C) (X, B^A).
 $
 
 Thus the presheaf exponential is itself representable, and consequently is a sheaf. Its universal property continues to hold among sheaves.
 
-The resulting category $cal(E)$ is a Grothendieck topos. In particular, it is again bicartesian closed and admits all small limits and colimits.#cite(<macLaneMoerdijkSheavesGeometryLogic1992>) We have obtained a larger algebra of types that preserves all the original operations, including the freedom of a function to choose different sum branches for different inputs. The infinite sums suggested by our earlier calculations now describe objects in this completed category.
+The resulting category $cal(E)$ is a Grothendieck topos. In particular, it is again bicartesian closed and admits all small limits and colimits.
+// #cite(<macLaneMoerdijkSheavesGeometryLogic1992>)
+We have obtained a larger algebra of types that preserves all the original operations, including the freedom of a function to choose different sum branches for different inputs. The infinite sums suggested by our earlier calculations now describe objects in this completed category.
 
 In fact, if we begin with the category of finite sets, the construction recovers the category of all sets. Every finite set is a finite coproduct of singletons, so a sheaf $H$ on finite sets is entirely determined by the set $H (1)$: its values on an $n$-element set are precisely the $n$-tuples of elements of $H (1)$, with restriction maps given by precomposition. Our most familiar model of types can therefore itself be obtained by completing a finite algebra of types.
 
@@ -413,9 +428,9 @@ What, then, does the remainder represent in the algebra of types?
 Let us unfold our list equation twice:
 
 $
-  L &cong 1 + A times L \
-  &cong 1 + A times (1 + A times L) \
-  &cong 1 + A + A^2 times L.
+  L & cong 1 + A times L \
+    & cong 1 + A times (1 + A times L) \
+    & cong 1 + A + A^2 times L.
 $
 
 The three summands describe three possible outcomes of inspecting the first two constructors of a list. Either the list is empty, or it contains one element and then ends, or it contains two elements followed by a tail that we have yet to inspect. The last summand, $A^2 times L$, is precisely the type-theoretic counterpart of the remainder of the geometric series. More generally, after $n$ unfoldings, we obtain
@@ -458,7 +473,7 @@ Consider the finite list $[7, 9]$. Before examining anything, we know nothing ab
 #table(
   columns: (auto, 1fr, 1fr),
   inset: 0.5em,
-  table.header([*Depth*], [*Finite list*], [*Infinite list*]),
+  [*Depth*], [*Finite list*], [*Infinite list*],
   [0], [$[thin ?]$], [$[thin ?]$],
   [1], [$[7, thin ?]$], [$[7, thin ?]$],
   [2], [$[7, 9, thin ?]$], [$[7, 9, thin ?]$],
@@ -487,7 +502,7 @@ The distinction becomes particularly clear when we examine the maps connecting s
 
 $
   "Construction:" & 1 & arrow.r.long & 1 + A & arrow.r.long & 1 + A + A^2 \
-  "Observation:" & 1 & arrow.l.long & 1 + A & arrow.l.long & 1 + A + A^2
+   "Observation:" & 1 & arrow.l.long & 1 + A & arrow.l.long & 1 + A + A^2
 $
 
 The difference between constructing a collection of values and refining our knowledge of a value is not necessarily reflected in the individual stage objects. It is reflected in the relationships between them.
@@ -547,7 +562,7 @@ We recover `countFrom` by choosing `next n = Just (n, n + 1)`. Alternatively, a 
 Compare `unfoldList` with our earlier `foldList`. A fold specifies how to interpret each constructor once its recursive components have been interpreted. An unfold specifies how to produce the next constructor together with the states from which its recursive components can subsequently be obtained. In categorical notation, the distinction is strikingly simple:
 
 $
-  "Fold:" & F (B) arrow.r.long B, \
+    "Fold:" & F (B) arrow.r.long B, \
   "Unfold:" & S arrow.r.long F (S).
 $
 
@@ -574,7 +589,7 @@ We can now place the two interpretations of recursion side by side:
 #table(
   columns: (auto, 1fr, 1fr),
   inset: 0.5em,
-  table.header([], [*Initial algebra*], [*Final coalgebra*]),
+  [], [*Initial algebra*], [*Final coalgebra*],
   [Fundamental operation], [Construction], [Observation],
   [One-step rule], [$F (B) -> B$], [$S -> F (S)$],
   [Starting object], [$0$], [$1$],
@@ -587,15 +602,15 @@ We can now place the two interpretations of recursion side by side:
 By making small changes to the functor, we can obtain other familiar types. Taking $A = 1$, the initial algebra of $F (X) = 1 + X$ consists of the ordinary natural numbers, while its final coalgebra additionally contains the value $infinity$, representing an observation that never terminates:
 
 $
-  mu X. (1 + X) &cong NN, \
-  nu X. (1 + X) &cong NN + \{ infinity \}.
+  mu X. (1 + X) & cong NN, \
+  nu X. (1 + X) & cong NN + \{ infinity \}.
 $
 
 If we remove the termination constructor altogether, we obtain the functor $G (X) = A times X$. Its initial algebra is the empty type, since there is no way to complete a finite construction. Its final coalgebra, on the other hand, is the type of streams:
 
 $
-  mu G &cong 0, \
-  nu G &cong A^NN.
+  mu G & cong 0, \
+  nu G & cong A^NN.
 $
 
 The difference between the two interpretations is already present in their starting objects. In the initial chain, we begin with $0$, representing the absence of any constructed value. In the final chain, we begin with $1$, representing the absence of any distinguishing information about a value. One admits nothing; the other distinguishes nothing. Applying the same functor repeatedly to these two objects gives rise to two different ways of understanding recursive data.
