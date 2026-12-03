@@ -42,28 +42,22 @@
   ]
 ]
 
-Hello! I am Jiayi Zhuang (庄嘉毅). Welcome to my homepage.
+Hello! I'm Jiayi Zhuang (庄嘉毅). Welcome to my homepage.
 
-I am a 2nd-year PhD student at the School of Computer Science, Peking University. I am a member of the #link("https://pl.cs.pku.edu.cn/en/")[Programming Languages Lab], advised by Prof. #link("https://stonebuddha.github.io")[Di Wang (王迪)] and Prof. #link("https://zhenjiang888.github.io/")[Zhenjiang Hu (胡振江)].
+I am a second-year PhD student at the School of Computer Science, Peking University, where I am a member of the #link("https://pl.cs.pku.edu.cn/en/")[Programming Languages Lab], advised by Prof. #link("https://stonebuddha.github.io")[Di Wang (王迪)] and Prof. #link("https://zhenjiang888.github.io/")[Zhenjiang Hu (胡振江)].
 
-My research focuses on *Program Verification* and *Programming Languages*. I am particularly committed to bridging the gap between rigorous theoretical foundations and practical software applications.
+My research interests lie in programming languages and program verification, with a particular focus on connecting rigorous theoretical foundations with practical approaches to building reliable software.
 
-My interest in this field stems from a fascination with the interplay between human logic and machine execution. I view programming languages not merely as tools, but as essential mediums that bridge human intelligence and computational power. I am passionate about leveraging these insights to enhance software reliability and efficiency.
+What draws me to this field is the interplay between human reasoning and machine computation. I see programming languages not merely as tools for instructing computers, but as a medium through which we express, structure, and reason about computation. I am interested in how a deeper understanding of programming languages can help us build better software.
 
-I am always open to new ideas and collaborations. If you share similar interests, please feel free to reach out!
+I am always happy to exchange ideas and explore new research collaborations. Feel free to get in touch!
 
-== Recent Blog Posts
-
-#blog-list(limit: 5)
-
-== Publications
-
-#let publication(
+#let academic-entry(
   title: none,
   url: none,
   conference: none,
   authors: (),
-  pubtype: none,
+  description: none,
   widgets: (),
   cover: none,
 ) = {
@@ -101,7 +95,7 @@ I am always open to new ideas and collaborations. If you share similar interests
         })
         authors.join(", ")
         parbreak()
-        emph(pubtype)
+        emph(description)
         parbreak()
         if type(widgets) == array {
           for widget in widgets {
@@ -114,7 +108,9 @@ I am always open to new ideas and collaborations. If you share similar interests
   )
 }
 
-#publication(
+== Publications
+
+#academic-entry(
   title: [A HOL Theorem Proving Interface for C],
   url: "https://dl.acm.org/doi/10.1007/978-3-032-30693-7_8",
   conference: [TASE 2026],
@@ -126,13 +122,13 @@ I am always open to new ideas and collaborations. If you share similar interests
     "Di Wang",
     "Zhenjiang Hu",
   ),
-  pubtype: "Conference paper",
+  description: "Conference paper",
   widgets: (
     [#link("https://doi.org/10.1007/978-3-032-30693-7_8")[DOI]],
   ),
 )
 
-#publication(
+#academic-entry(
   title: [C$star$: Unifying Programming and Verification in C],
   url: "https://arxiv.org/pdf/2504.02246",
   conference: [Preprint],
@@ -150,14 +146,14 @@ I am always open to new ideas and collaborations. If you share similar interests
     "Haiyan Zhao",
     "Zhenjiang Hu",
   ),
-  pubtype: "arXiv preprint arXiv:2504.02246",
+  description: "arXiv preprint arXiv:2504.02246",
   widgets: (
     [#link("https://arxiv.org/pdf/2504.02246")[PDF]],
     [#link("https://arxiv.org/bibtex/2504.02246")[BibTeX]],
   ),
 )
 
-#publication(
+#academic-entry(
   title: [Breathing New Life into Existing Visualizations: A Natural Language-Driven Manipulation Framework],
   url: "https://arxiv.org/pdf/2404.06039",
   conference: [Preprint],
@@ -170,9 +166,32 @@ I am always open to new ideas and collaborations. If you share similar interests
     "Yuchu Luo",
     "Xiaoru Yuan",
   ),
-  pubtype: "arXiv preprint arXiv:2404.06039",
+  description: "arXiv preprint arXiv:2404.06039",
   widgets: (
     [#link("https://arxiv.org/pdf/2404.06039")[PDF]],
     [#link("https://arxiv.org/bibtex/2404.06039")[BibTeX]],
   ),
 )
+
+== Talks & Posters
+
+#let aplas-src-program = "https://conf.researchr.org/details/aplas-atva-2026/aplas-2026-src-posters/3/Compile-Time-Reflection-via-Multi-Stage-Programming"
+
+#academic-entry(
+  title: [Compile-Time Reflection via Multi-Stage Programming],
+  url: aplas-src-program,
+  conference: [APLAS 2026],
+  cover: "/assets/images/aplas-2026-src.png",
+  authors: ("Jiayi Zhuang",),
+  description: [Student Research Competition (Finalist) \ Hong Kong, December 2026],
+  widgets: (
+    [#link(aplas-src-program)[Extended Abstract]],
+    [#link(aplas-src-program)[Poster]],
+    [#link("/talks/aplas-2026-src-slides.pdf")[Slides]],
+    [#link(aplas-src-program)[Program]],
+  ),
+)
+
+== Recent Blog Posts
+
+#blog-list(limit: 5)
