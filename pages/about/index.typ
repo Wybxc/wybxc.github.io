@@ -5,7 +5,7 @@
 
 = About the Site
 
-Welcome to my little corner of the web. This site serves as both a personal blog and an academic portfolio—a place for my research, projects, and occasional musings.
+Welcome to my little corner of the web. This site serves as both a personal blog and an academic portfolio: a place for my research, projects, and occasional musings.
 
 The site is written in #link("https://typst.app/")[Typst]#footnote[
   Markdown leaves me wanting more, while LaTeX often leaves me wishing for less. Typst feels just right.
