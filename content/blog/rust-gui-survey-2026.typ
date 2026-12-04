@@ -13,7 +13,7 @@ So I will be testing and reviewing each of the libraries listed on the #link("ht
 
 The task I chose is a QR Code Generator. The interface has a text box; when text is entered, the Rust backend calculates the corresponding QR Code based on the text and displays it below the text box.
 
-#center(invert(image("images/window.png", width: 25em)))
+#center(invert(image("images/window.webp", width: 25em)))
 
 This task can cover many aspects that GUI frameworks need to consider. For example, the text box involves IME support, and displaying images from the backend tests the framework's compatibility with the existing Rust ecosystem.
 In addition, this task is also a simplified version of a real example I encountered when I first used Rust to develop a GUI program this year.
@@ -47,7 +47,7 @@ That alone is almost enough to rule out using Azul for this purpose. Not wanting
 
 #link("https://project-blinc.github.io/Blinc")[Blinc] is a very new framework. It only released its first version in early 2026. Like many Rust GUI frameworks, Blinc uses wgpu as its rendering backend and adopts a reactive programming model. With rapid iteration, some examples in its official documentation are already outdated.
 
-#image("images/gui-survey-2026/blinc.png", width: 30em)
+#image("images/gui-survey-2026/blinc.webp", width: 30em)
 
 The `TextInput` component feels unfinished: it doesn't let you set a font, and its reactive behavior requires manually triggering in the `on_change` event. Meanwhile, `TextArea` allows you to specify a signal as the target to trigger when it updates. However, I don't think either of these approaches really conforms to the reactive standard. True reactivity shouldn't require you to manually handle events or signals; it should directly propagate changes in input controls to wherever the state is used.
 
@@ -126,7 +126,7 @@ macOS's accessibility features don't work either; screen readers can't read out 
 
 Cacao's recommended programming model is event-driven. Components in the inner layers can send events to the top level, where an event dispatcher modifies the state based on the information carried by the events. This is somewhat similar to the Elm architecture, but not as purely functional.
 
-#image("images/gui-survey-2026/cacao.png", width: 30em)
+#image("images/gui-survey-2026/cacao.webp", width: 30em)
 
 Since it uses native macOS text input boxes, IME support is excellent.#strike[What surprised me, though, is that the screen reader didn't work properly. It seems some setting might need to be enabled, but I don't want to spend more effort digging through the docs to find it.] Screen reader also works properly.
 
@@ -282,7 +282,7 @@ Boringcactus gave #link("https://redbadger.github.io/crux/")[Crux] a positive re
 
 I followed Crux's documentation to set up the project scaffold. Since Crux itself doesn't provide a GUI but rather an interface from the Rust core to various GUI shells, setting up the scaffold is slightly more complex than the previous projects, but still within a reasonable level of complexity. Once the setup was complete, it was easy to change the functionality from the Counter example to this survey's QR code generator.
 
-#image("images/gui-survey-2026/crux.png", width: 25em)
+#image("images/gui-survey-2026/crux.webp", width: 25em)
 
 On macOS, Crux uses SwiftUI for the interface. Since our evaluation criteria basically only look at the GUI side, it's a bit unfair to compare SwiftUI with other Rust GUI frameworks. SwiftUI's support for IME and screen readers is native and first-class.
 
@@ -470,7 +470,7 @@ Cushy's code is surprisingly concise to write. Maybe I was just intimidated by t
 
 Even more noteworthy is that Cushy is the first framework in this survey that integrates with the existing Rust ecosystem. It supports directly converting a `DynamicImage` from the `image` crate into a `Texture`, which saves a lot of intermediate conversion code.
 
-#image("images/gui-survey-2026/cushy.png", width: 25em)
+#image("images/gui-survey-2026/cushy.webp", width: 25em)
 
 As for IME and screen reader support, the situation on macOS is similar to Windows. The intermediate results from the IME composer are not visible, but the final converter works fine#footnote[Check boringcactus's #link("https://www.boringcactus.com/2025/04/13/2025-survey-of-rust-gui-libraries.html#egui")[2025 survey] to learn what composer and converter in an IME are.], while the screen reader cannot recognize the content in the window.
 
@@ -521,7 +521,7 @@ Because the error report was a jumble of errors from Rust, C++, and various othe
 
 What surprised me, though not at all unexpectedly, was that this compile error was a double problem. I won't go into too much detail here; in short, the `qt-build-utils` used by CXX-Qt doesn't support the way Nix packages Qt, and cxx actually had a regression during a _patch_ version change (yet another SemVer joke). After an hour of discussion with the AI, I finally found a workaround to get it running. So let's give it a try.
 
-#image("images/gui-survey-2026/cxx-qt.png", width: 25em)
+#image("images/gui-survey-2026/cxx-qt.webp", width: 25em)
 
 Images can only be passed between Rust and Qt via data URLs, which I'm not very fond of. IME and screen reader both work fine#footnote[
   On macOS, there are actually two screen reader implementations: the more comprehensive VoiceOver, and "Speak items under the pointer." In CXX-Qt, only VoiceOver works properly; the second feature doesn't read window content. From here on, "screen reader" refers to VoiceOver by default.
@@ -659,7 +659,7 @@ Incidentally, the niche of native rendering for Dioxus was originally occupied b
   As noted in Reddit comments, Dioxus already includes experimental native rendering support (powered by Blitz) in version 0.7, with further improvements expected in the upcoming 0.8 release.
 ].
 
-#image("images/gui-survey-2026/dioxus.png", width: 25em)
+#image("images/gui-survey-2026/dioxus.webp", width: 25em)
 
 IME and screen reader both work fine.
 
@@ -718,7 +718,7 @@ IME and screen reader both work fine.
 #link("https://docs.rs/egui/latest/egui/")[Egui] is a well-known immediate mode#footnote[If you're curious about what immediate mode is, check out #link("https://www.boringcactus.com/2025/04/13/2025-survey-of-rust-gui-libraries.html#egui")[boringcactus's 2025 survey].] GUI library in Rust. It supports multiple rendering backends, which allows it to be embedded in various game engines. Eframe is egui's desktop integration. Last year, eframe still used glow as the default rendering backend. In version 0.34 released this year, Eframe's default rendering backend has switched to egui-wgpu.
 It seems wgpu is becoming the de facto standard for Rust graphics rendering, and the ecosystem is unifying, which is great to see.
 
-#image("images/gui-survey-2026/egui.png", width: 25em)
+#image("images/gui-survey-2026/egui.webp", width: 25em)
 
 Egui's default font doesn't support CJK characters; you need to manually add a CJK-capable font before they can be displayed. IME and the screen reader both work properly. In last year's article, Boringcactus mentioned that egui's IME support had some issues, but in my tests everything worked fine. This could be due to platform differences between Windows and macOS, or it could be that egui has genuinely improved its IME support over the past year.
 
@@ -809,7 +809,7 @@ Among GUI frameworks that use wgpu for rendering, egui is the first to offer goo
 
 Floem's code is also quite concise to write, reminding me of Cushy earlier. Here as well, a single `RwSignal` type handles almost all reactive operations. In Floem, each component takes a closure that returns its display content. If you often deal with this kind of code in Rust, the moment you see a closure, you might feel a bit uneasy, because Rust's ergonomics for capturing closures are still not great. Although there has been some discussion in the community, there doesn't seem to be a stabilizable solution yet. But thank goodness, Floem's `RwSignal` type is actually `Copy`, which means I don't have to worry about how to copy it into each closure while writing code.
 
-#image("images/gui-survey-2026/floem.png", width: 25em)
+#image("images/gui-survey-2026/floem.webp", width: 25em)
 
 Unfortunately, IME doesn't work properly -- I can't even switch input methods inside the text box, and the screen reader also can't recognize the content in the window. Floem is regrettably poor in this regard. If the Lapce team has time to come back and take a look at their UI framework, maybe.
 
@@ -861,7 +861,7 @@ Here I need to defend FLTK's layout system. Boringcactus said that FLTK has no c
 
 Like all GUI frameworks from 20 years ago#footnote[It reminds me of my elementary school days, programming with Visual Basic and Delphi on Windows XP.], FLTK uses a callback-based programming model; back then, the concept of reactive didn't exist yet. One annoyance of using a callback-based model in Rust is the issue of component lifetimes. However, FLTK seems to handle this aspect quite well—at least for writing simple little programs like this, its approach to lifetimes is pretty intuitive.
 
-#image("images/gui-survey-2026/fltk.png", width: 25em)
+#image("images/gui-survey-2026/fltk.webp", width: 25em)
 
 FLTK offers several default themes, but no matter which one you choose, they all look like they're straight out of 20 years ago.
 IME works fine in the text box, and after enabling `fltk_accesskit`#footnote[Boringcactus once said integrating `fltk_accesskit` was difficult, but now it only takes two lines of code. They improved this in the 0.2 version released in September 2025.], the screen reader can also recognize the content in the window.
@@ -920,7 +920,7 @@ The Flutter Rust Bridge docs list over 6 ways to create a new project. Oh boy.
 
 It seems Flutter now has a generic solution called "Native Assets" for integrating native backends, which, my intuition tells me, would save me the trouble of running code generators. Let's make things a bit more challenging for ourselves and go with it.
 
-#image("images/gui-survey-2026/flutter_rust_bridge.png", width: 30em)
+#image("images/gui-survey-2026/flutter_rust_bridge.webp", width: 30em)
 
 Well, as it turns out, Native Assets didn't save me from running code generators either. It seems like it just replaces the soon-to-be-deprecated cargokit. But Flutter developers are probably already used to running several code generators in watch mode in the background, so one more shouldn't be a big deal.
 
@@ -998,7 +998,7 @@ Since the interface is Flutter, basic IME and screen reader functionality work f
 
 #link("https://docs.rs/freya/latest/freya/")[Freya] was once a framework I had high expectations for. It had the ambitious goal of bringing Dioxus to native desktop rendering. But later, Freya felt that Dioxus was limiting its design, so it pivoted to developing its own GUI interface. Let's try out the new Freya and see; hoping its developer interface is as easy to use as Dioxus.
 
-#image("images/gui-survey-2026/freya.png", width: 25em)
+#image("images/gui-survey-2026/freya.webp", width: 25em)
 
 Comparing the new Freya with the previous Dioxus example, it's clear that Freya's refactoring has simplified the code quite a bit. Dioxus's model is faithful to the Web DOM, and replicating that model on desktop doesn't actually bring any extra benefits.
 
@@ -1069,7 +1069,7 @@ After carefully reading the documentation, I found that gemgui is actually a fra
 
 Although because it uses Web UI, its GUI score can't really be compared with other libraries, I'm still curious about what the development experience is like. Would developing a Web UI application with such a library be better than using a general web server like axum or poem?
 
-#image("images/gui-survey-2026/gemgui.png", width: 30em)
+#image("images/gui-survey-2026/gemgui.webp", width: 30em)
 
 The GUI development experience with gemgui is really intriguing: it almost brings a whole set of DOM operations into Rust. You can modify the DOM in Rust using equivalent operations, just as you would write DOM code in JS. For a project prototype, this is indeed a very convenient choice.
 If I can overlook the unexpectedly inefficient implementations in gemgui (such as the way it handles images), I'd say it's a decent option for using WebUI in Rust.
@@ -1153,7 +1153,7 @@ While the AI was still hard at work, I casually browsed through GPUI's examples 
 
 Zed is an editor I really like, but it's hard to imagine that the user experience of GPUI, which powers it, could be this bad. Look at Lapce and Floem over there; although Lapce isn't as active as Zed nowadays, Floem as a UI framework is orders of magnitude better than GPUI.
 
-#image("images/gui-survey-2026/gpui.png", width: 25em)
+#image("images/gui-survey-2026/gpui.webp", width: 25em)
 
 IME basically works, but the screen reader cannot access the content in the window. I say "basically" because while testing GPUI, I ran into an issue that none of the other UI frameworks had ever had: after typing a letter in the input method's composer, deleting it, and then typing again, an out-of-bounds array access occurs and the program panics and exits. Could this be why GPUI hasn't stabilized its text input as a built-in component because they themselves haven't fully tested whether text input has bugs?
 
@@ -1173,7 +1173,7 @@ _Edit on 2026-08-23:_
 After this blog post was published, there was considerable discussion in the community about #link("https://longbridge.github.io/gpui-component/")[GPUI Component]. Many said it could completely transform the GPUI development experience, and is the only proper way to use GPUI for non-Zed developers.
 I therefore decided to add a section here to explore what using GPUI Component feels like.
 
-#image("images/gui-survey-2026/gpui-component.png")
+#image("images/gui-survey-2026/gpui-component.webp")
 
 IME input works correctly, and screen readers are functional as well. However, to make text in the UI accessible to screen readers, I need to use GPUI's `text!` macro. If text is placed directly in the interface, or via the `Label` component from GPUI Component, that text will not be recognized by screen readers.
 
@@ -1267,7 +1267,7 @@ First off, there's a Rust version issue. The library was updated to the Rust 202
 
 I thought I would need to use Nix again to solve the native library dependencies. But then I found I had installed GTK via Homebrew at some point. Well, at least that saves me from having to fiddle with the environment any further.
 
-#image("images/gui-survey-2026/gtk3.png", width: 25em)
+#image("images/gui-survey-2026/gtk3.webp", width: 25em)
 
 IME doesn't work properly, and the screen reader can't recognize the window's content either.
 I noticed that the GTK 3 repository has bindings for ATK (Accessibility Toolkit), but I couldn't find documentation on how to integrate ATK into GTK.
@@ -1344,7 +1344,7 @@ I noticed that the GTK 3 repository has bindings for ATK (Accessibility Toolkit)
 
 #link("https://gtk-rs.org/gtk4-rs/stable/latest/docs/gtk4")[GTK 4] overall feels quite similar to GTK 3. I was able to take the code I had in GTK 3, make a few small changes, and run it on GTK 4.
 
-#image("images/gui-survey-2026/gtk4.png", width: 25em)
+#image("images/gui-survey-2026/gtk4.webp", width: 25em)
 
 IME now works properly, which is an improvement over GTK 3. However, the screen reader still can't recognize the content in the window. The GTK documentation has plenty about accessibility, so why doesn't it actually work in practice?
 
@@ -1428,7 +1428,7 @@ In my personal experience, the Elm Architecture is beautiful in theory, but in p
 
 I've rambled on enough. I haven't actually used iced before, so let's see how it works in practice.
 
-#image("images/gui-survey-2026/iced.png", width: 25em)
+#image("images/gui-survey-2026/iced.webp", width: 25em)
 
 IME works fine, but the screen reader cannot recognize the content in the window.
 
@@ -1536,7 +1536,7 @@ There's a newer `imgui-wgpu` backend available, but after digging through the re
 
 Fortunately, I could build on the `imgui-wgpu` example. Although the example is full of boilerplate code for creating windows and managing the wgpu context, it was still fairly easy to modify.
 
-#image("images/gui-survey-2026/imgui.png", width: 30em)
+#image("images/gui-survey-2026/imgui.webp", width: 30em)
 
 IME is not supported, and neither is the screen reader.
 
@@ -1557,7 +1557,7 @@ KAS's repository links to their tutorial and their blog. I really like open-sour
 
 KAS's programming model falls somewhere between React's reactive model and the Elm Architecture. It allows attaching state to intermediate nodes in the component tree, where those nodes handle events and state updates from child components separately. Intuitively, this approach seems like it could solve the abstraction leak problem in the Elm Architecture. However, I can't say for sure how composable it actually is. Because it looks like they ran into some trouble composing stateful widgets, so they specifically designed a macro-based syntax for widget composing. Incidentally, this architecture design reminds me of Blinc's stateful components mentioned earlier, although I get the feeling the Blinc also hasn't fully figured out how to manage state in their programs.
 
-#image("images/gui-survey-2026/kas.png", width: 25em)
+#image("images/gui-survey-2026/kas.webp", width: 25em)
 
 IME and the screen reader both don't work properly. However, interestingly, in KAS's repository, I also saw tracking issues regarding IME and screen reader support. They both started in June 2025. Judging from the timing, it's quite likely they were influenced by the 2025 survey. Hopefully they'll keep up the momentum this year.
 
@@ -1649,7 +1649,7 @@ Lvgl can also run in desktop mode, simulating the peripherals of an embedded dev
 
 The last release was three years ago. When I tried running the version on crates.io, it hit a segmentation fault. So I switched to the latest version on the main branch on GitHub, and after some painful environment setup, I finally got it running.
 
-#image("images/gui-survey-2026/lvgl.png", width: 25em)
+#image("images/gui-survey-2026/lvgl.webp", width: 25em)
 
 Given that embedded devices don't always have a keyboard, lvgl doesn't respond to keyboard events. You need to add a Keyboard widget and click on it to enter text. Well, that's certainly a refreshing experience. Of course, in this case there's no way to talk about IME support or accessibility.
 
@@ -1806,7 +1806,7 @@ Let me just hope I have better luck with their examples.
 
 The examples in the repository don't match the version published on crates.io. Moreover, it seems that Claude Code getting in on the act completely messed up their version management. Their git repository has two tags named `1.0.0` and `Last1.0`, and I can only infer from the dates which one corresponds to the version on crates.io.
 
-#image("images/gui-survey-2026/makepad.png", width: 25em)
+#image("images/gui-survey-2026/makepad.webp", width: 25em)
 
 IME only partially works: it can receive text input, but it doesn't display the composer's content. The screen reader cannot recognize the content in the window.
 
@@ -1897,7 +1897,7 @@ They provide a widget tree and the means to render it. Frameworks built on mason
 Their documentation recommends users to use Xilem, a higher-level reactive GUI framework built on top of masonry.
 We'll come back later to see what Xilem's usage looks like. For now, let's not follow their advice and instead see what it's like to use masonry directly by hand.
 
-#image("images/gui-survey-2026/masonry.png", width: 25em)
+#image("images/gui-survey-2026/masonry.webp", width: 25em)
 
 Both IME and screen reader work fine. For a GUI framework with pure Rust and custom-rendered widgets, this is quite impressive. Among all the GUI libraries I've tested so far, only egui has reached this level.
 
@@ -2044,7 +2044,7 @@ Pax's desktop support is macOS only, and it is still in alpha. In my attempt, it
 
 #link("https://plyx.iz.rs/docs/getting-started/")[Ply] is also a newcomer to the Rust GUI framework scene this year. Its author published a #link("https://plyx.iz.rs/blog/introducing-ply/")[post] on the Are We GUI Yet? blog list titled "building apps in Rust shouldn't be this hard". That's certainly a good way to draw attention to a new project.
 
-#image("images/gui-survey-2026/ply.png", width: 25em)
+#image("images/gui-survey-2026/ply.webp", width: 25em)
 
 IME does not work properly. After adding some additional code to set up accessibility, the screen reader can read the contents of the window.
 
@@ -2401,7 +2401,7 @@ Its documentation spends a great deal of space explaining how this macro syntax 
 Ribir's documentation appears to be inconsistent with its implementation in some places. For example, the documentation for `Input` mentions that it emits a `TextChangedEvent`. However, this event does not actually exist; instead, text input changes should be handled in the `on_chars` event.
 The documentation for the `Image` component says it accepts WebP format images, but in reality it is even more restrictive: it can only accept WebP images with RGBA pixels. If images with other pixel formats are passed in, its GPU renderer will crash outright.
 
-#image("images/gui-survey-2026/ribir.png", width: 25em)
+#image("images/gui-survey-2026/ribir.webp", width: 25em)
 
 IME works properly, which is good. But the screen reader cannot recognize the contents of the window.
 
@@ -2554,7 +2554,7 @@ Since the UI is the same as the Flutter Rust Bridge version, screenshots aren't 
 
 I originally thought rosin could not accomplish this task, because it has no image widget and does not support loading images in CSS background-image either. But when I tried the next framework, rui, which requires manual drawing on a canvas, I was inspired. So I went back and re-examined rosin's API. I discovered that rosin provides an `on_canvas` method for each component node, which exposes the vello context used for drawing that node, so I can manually draw images in it.
 
-#image("images/gui-survey-2026/rosin.png", width: 25em)
+#image("images/gui-survey-2026/rosin.webp", width: 25em)
 
 IME works properly, and after adding some code to set up accessibility, the screen reader can also recognize the contents of the window. This is quite a good achievement for a framework that is just getting started.
 
@@ -2646,7 +2646,7 @@ In the README, the author mentions some of the rationale behind rui's design. Fo
 
 However, rui does not have an image widget; it only has a canvas that can draw using vector operations. So I need to convert the QR code into a series of drawing commands and then draw them onto rui's canvas.
 
-#image("images/gui-survey-2026/rui.png", width: 25em)
+#image("images/gui-survey-2026/rui.webp", width: 25em)
 
 Neither IME nor screen reader is supported.
 After analyzing rui's source code with AI, I found that rui's accessibility support is only partially implemented. They generate accessibility information for widget nodes, but do not submit it to the system.
@@ -2707,7 +2707,7 @@ Designing a dedicated language to describe GUIs has both advantages and disadvan
 Another benefit is that you can build an ecosystem around the language itself, such as interface editors, live previews#footnote[Slint's live previewer is quite handy; it would be even better if it could support displaying CJK characters.], and so on.
 The disadvantage is that cross-language interaction inevitably introduces friction, especially when logic and state are tightly coupled, requiring you to switch frequently between the two languages.
 
-#image("images/gui-survey-2026/slint.png", width: 25em)
+#image("images/gui-survey-2026/slint.webp", width: 25em)
 
 Both IME and screen reader work properly.
 
@@ -2784,7 +2784,7 @@ Since Tauri can indeed be used to build GUIs for Rust programs, people often com
 
 Boringcactus sharply criticized the type safety of Tauri IPC in hir post. Ze then mentioned that ze learned at the Utah Rust meetup about a project called tauri-specta that can improve IPC type safety between Rust and TypeScript. Although this is a survey about Rust GUIs, and writing the interface in TypeScript may be somewhat off-topic, let's still take a look at how much tauri-specta can improve type safety.
 
-#image("images/gui-survey-2026/tauri.png", width: 25em)
+#image("images/gui-survey-2026/tauri.webp", width: 25em)
 
 There's nothing much to say about the interface; both IME and screen reader work properly.
 
@@ -2901,7 +2901,7 @@ Although Python's standard library bundles Tk 8.6, using the Tk crate requires h
 
 The Tk crate employs clever operator overloading to faithfully replicate the distinctive syntax of Tk commands. If you have a genuine fondness for the Tcl language, you'll appreciate this design. However, what would likely suit most developers better is to use the host language idiomatically, as Python's tkinter does. In Rust, for example, the builder pattern would be a more natural fit.
 
-#image("images/gui-survey-2026/tk.png", width: 25em)
+#image("images/gui-survey-2026/tk.webp", width: 25em)
 
 IME works properly, but the screen reader cannot recognize the contents of the window. This is somewhat disappointing, since Tcl/Tk is a long-established UI toolkit and one would expect it to be mature in all respects. However, its age may be a factor: accessibility was not yet a consideration when it was originally designed.
 
@@ -2964,7 +2964,7 @@ I suspect it is listed on Are We GUI Yet? because it can be used to implement st
 
 I ran into a few hurdles while implementing today's task with Vizia. Vizia does provide an `Image` widget, but it is not fully implemented. Although `Image` accepts a `Signal` as a parameter, it is not reactive; it only reads the state once at creation. Moreover, while the documentation states that `Image` can load URLs, examining the implementation revealed that data URLs are not supported. As a result, I had to use the SVG widget to render the QR code instead. Unfortunately, the SVG widget has the same reactivity limitation, so I had to wrap the entire widget in a `Binding` to make it respond to `Signal` changes and trigger redraws.
 
-#image("images/gui-survey-2026/vizia.png", width: 25em)
+#image("images/gui-survey-2026/vizia.webp", width: 25em)
 
 IME works correctly, but when I tried to use a screen reader to inspect the window contents, the program crashed immediately.
 
@@ -3036,7 +3036,7 @@ Windows Reactor's state management model is nearly identical to React's. It repl
 
 Overall, its API surface is relatively complete, but there are still some rough edges. For instance, to display an in-memory image, I had to create a canvas and draw the bitmap onto it. Initially, I assumed I would need to use Direct2D APIs directly for drawing. Later, with AI assistance, I found that the `windows-canvas` crate offers a simpler interface for this purpose.
 
-#image("images/gui-survey-2026/windows-reactor.png", width: 20em)
+#image("images/gui-survey-2026/windows-reactor.webp", width: 20em)
 
 IME input works as expected. Windows Narrator can read the contents of text boxes but fails to recognize text labels. I'm unsure whether this is because I didn't set the appropriate accessibility flags in the code, or because Windows Reactor's accessibility support is still incomplete.
 
@@ -3091,7 +3091,7 @@ Interestingly, this library has no dependencies, not even the `windows` crate, s
 
 Now that I have a Rust development environment set up in the Windows VM, let’s give this library a try as well.
 
-#image("images/gui-survey-2026/winsafe.png", width: 20em)
+#image("images/gui-survey-2026/winsafe.webp", width: 20em)
 
 The UI has the familiar, reassuring Win32 look. Both the screen reader and IME work flawlessly.
 
@@ -3173,7 +3173,7 @@ While most of WinSafe's API can be used from safe Rust, a few features still lac
 
 #link("https://docs.rs/wxdragon/latest/wxdragon/")[WxDragon] is a Rust binding for wxWidgets, a widely used GUI toolkit. Considering wxWidgets' prominence in the Python ecosystem, it is somewhat surprising that a Rust binding did not appear until 2025.
 
-#image("images/gui-survey-2026/wxdragon.png")
+#image("images/gui-survey-2026/wxdragon.webp")
 
 Both IME input and screen reader functionality work as expected.
 
@@ -3232,7 +3232,7 @@ It is an excellent article and is very helpful for understanding reactive GUI fr
 
 Floem mentions in its documentation that it was also influenced by Xilem, and Xilem says in its blog that its design was influenced by rui. I think it would be interesting if someone could organize the relationships of mutual influence among these Rust GUI frameworks into a diagram similar to a biological evolutionary tree.
 
-#image("images/gui-survey-2026/xilem.png")
+#image("images/gui-survey-2026/xilem.webp")
 
 Like the underlying Masonry, IME and screen reader are both available. However, because Xilem does not expose Masonry's interface for setting the font for text input, CJK characters in text input cannot be displayed correctly.
 

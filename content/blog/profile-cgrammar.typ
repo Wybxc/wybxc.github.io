@@ -52,7 +52,7 @@ After the benchmark completes, `samply` will open the Firefox profiler UI in you
 
 #fullwidth(
   image(
-    "./images/Screenshot 2026-01-15 at 14-38-15 cargo – macOS 26.2 – 2026_1_15 UTC 04 19 55 – Firefox Profiler.png",
+    "./images/Screenshot 2026-01-15 at 14-38-15 cargo – macOS 26.2 – 2026_1_15 UTC 04 19 55 – Firefox Profiler.webp",
   ),
 )
 

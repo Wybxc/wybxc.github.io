@@ -114,7 +114,7 @@ I am always happy to exchange ideas and explore new research collaborations. Fee
   title: [A HOL Theorem Proving Interface for C],
   url: "https://dl.acm.org/doi/10.1007/978-3-032-30693-7_8",
   conference: [TASE 2026],
-  cover: "/assets/images/hol1.png",
+  cover: "/assets/images/hol1.webp",
   authors: (
     "Yiyuan Cao",
     "Jiayi Zhuang",
@@ -132,7 +132,7 @@ I am always happy to exchange ideas and explore new research collaborations. Fee
   title: [C$star$: Unifying Programming and Verification in C],
   url: "https://arxiv.org/pdf/2504.02246",
   conference: [Preprint],
-  cover: "/assets/images/cstar1.png",
+  cover: "/assets/images/cstar1.webp",
   authors: (
     "Yiyuan Cao",
     "Jiayi Zhuang",
@@ -157,7 +157,7 @@ I am always happy to exchange ideas and explore new research collaborations. Fee
   title: [Breathing New Life into Existing Visualizations: A Natural Language-Driven Manipulation Framework],
   url: "https://arxiv.org/pdf/2404.06039",
   conference: [Preprint],
-  cover: "/assets/images/breathing1.png",
+  cover: "/assets/images/breathing1.webp",
   authors: (
     "Can Liu",
     "Jiacheng Yu",
@@ -181,7 +181,7 @@ I am always happy to exchange ideas and explore new research collaborations. Fee
   title: [Compile-Time Reflection via Multi-Stage Programming],
   url: aplas-src-program,
   conference: [APLAS 2026],
-  cover: "/assets/images/aplas-2026-src.png",
+  cover: "/assets/images/aplas-2026-src.webp",
   authors: ("Jiayi Zhuang",),
   description: [Student Research Competition (Finalist) \ Hong Kong, December 2026],
   widgets: (
