@@ -36,7 +36,7 @@
     ),
     weight: "medium",
   )
-  #set raw(theme: "/assets/themes/github-light.tmTheme")
+  #set raw(theme: none)
 
   #show link: it => web(
     it,
