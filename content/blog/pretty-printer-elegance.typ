@@ -1,7 +1,7 @@
 #import "/templates/post.typ": post
 #show: post.with(
   title: "Translating a Haskell Pretty Printer to Rust",
-  pubDate: datetime(year: 2026, month: 12, day: 4),
+  pubDate: datetime(year: 2026, month: 12, day: 5),
 )
 
 = Translating a Haskell Pretty Printer to Rust
