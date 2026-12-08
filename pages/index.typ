@@ -183,12 +183,13 @@ I am always happy to exchange ideas and explore new research collaborations. Fee
   conference: [APLAS 2026],
   cover: "/assets/images/aplas-2026-src.webp",
   authors: ("Jiayi Zhuang",),
-  description: [Student Research Competition (Finalist) \ Hong Kong, December 2026],
+  description: [APLAS 2026 Student Research Competition (Second Place) \ Hong Kong, December 2026],
   widgets: (
     [#link(aplas-src-program)[Extended Abstract]],
     [#link(aplas-src-program)[Poster]],
     [#link("/talks/aplas-2026-src-slides.pdf")[Slides]],
     [#link(aplas-src-program)[Program]],
+    [#link("https://conf.researchr.org/track/aplas-atva-2026/aplas-2026-src-posters#src-winners")[SRC Winners]],
   ),
 )
 
