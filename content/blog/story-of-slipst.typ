@@ -2,7 +2,6 @@
 #show: post.with(
   title: "The Story of Slipst",
   pubDate: datetime(year: 2026, month: 12, day: 5),
-  draft: true,
 )
 
 = The Story of Slipst
@@ -95,7 +94,7 @@ for (i, slip) in segments.enumerate() {
 
 Each slip becomes an SVG of a fixed logical width and variable height, enclosed in an ordinary HTML element. JavaScript maintains the index of the current slip and adjusts the opacity of the individual elements accordingly. By keeping the unrevealed slips in the layout, we can reveal new content without changing the positions of the existing slips. The pleasant thing about this architecture is that all the typesetting is done by Typst. The browser only needs to know about the structure of the presentation and the actions that can be performed on it.
 
-== Where Is That Slip?
+== Locating Slips
 
 Implementing `up` presented a slightly more interesting problem. Given a label in the original Typst document, we need to determine the index of its enclosing slip and communicate that information to the browser. We could attempt to collect all the labels by traversing the content structure, but Typst's introspection mechanism offers a much more natural solution.
 
@@ -116,7 +115,7 @@ We tend to associate counters with numbering headings, figures, or equations, bu
 
 On the JavaScript side, the viewport position is derived from the current slip index. The browser looks backwards for the most recent `up` instruction and computes the position from the current layout of its target. This makes backward navigation, window resizing, and restoring a presentation from a URL hash straightforward.
 
-== A Tale of Two Coordinate Systems
+== Coordinate Systems
 
 One mistake I made in the early development of slipst was to treat the layout of the slips and the layout of the presentation as separate concerns. The former was handled by Typst, while the latter was handled by CSS. In the first version, the CSS responsible for arranging the slips looked roughly like this:
 
@@ -182,11 +181,9 @@ The margins, spacing, and rendered content now scale proportionally with the vie
 
 Looking back, the distinction I should have made from the beginning was between the geometry of a presentation and the geometry of its display. The former belongs to the document, while the latter depends on the screen. Typst defines the logical geometry, and the browser determines how it is mapped onto the display. This distinction also becomes important when we want to render the same presentation without a browser, as we will see later.
 
-Around this time, I also switched to bundling the JavaScript and CSS with Bun. The presentation engine could now run entirely offline, a rather desirable property for something one intends to use in front of an audience.#footnote[
-  Bundling takes place when building the package for publication. Users of slipst do not need any JavaScript tooling.
-]
+Around this time, I also switched to bundling the JavaScript and CSS with Bun. The presentation engine could now run entirely offline, a rather desirable property for something one intends to use in front of an audience.
 
-== When Slips Are Not Enough
+== Slip Animations
 
 Preparing an actual talk with slipst made me appreciate the usefulness of another kind of presentation action. Consider a tree diagram whose branches appear one at a time, or a mathematical expression whose intermediate terms are gradually revealed. In both cases, we want to change a piece of content that has already been presented, rather than introduce another piece of content underneath it.
 
@@ -257,7 +254,7 @@ The workaround I ended up using was to provide a `raw: true` option that suppres
 
 I'm not particularly happy with this workaround, as it makes the user write rather awkward code for what should be a straightforward composition of two libraries. I've been wondering whether there is a way to get rid of `raw` altogether, but I haven't come up with a satisfactory solution yet. If you happen to know a nicer way of doing this in Typst, I'd love to hear about it.
 
-== One Document, Three Destinations
+== Presentations, Previews, and Handouts
 
 There was one last thing I wanted from slipst: a convenient way to preview the presentation while writing it. Having to export an HTML file every time I wanted to check a mathematical equation or adjust a diagram was rather inconvenient, especially when #link("https://github.com/Myriad-Dreamin/tinymist")[Tinymist] already provided a perfectly good live preview.
 
@@ -293,7 +290,7 @@ The distinction also helps establish the scope of the library. For instance, one
 
 I find this development rather interesting in light of the idea that originally attracted me to slipshow. Separating the flow of content from the flow of actions also gives us an opportunity to separate the content from the particular medium through which it is presented. The absence of pages in a slip-based presentation turns out to be precisely what makes it easier to put the content back onto paper.
 
-== Beyond My Own Presentations
+== Learning from Slipst Users
 
 When I started working on slipst, I mostly had my own presentations in mind. I published it on Typst Universe in the hope that someone else might find it useful, but I hadn't given much thought to what other people might eventually do with it.
 
